@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# One storyboard JSON in, two finished films out: landscape and vertical (9:16), narrated, captioned,
+# with music and sound effects, a cover each, and three gates (lint, dead frames, voice check).
+#   make.sh story.json outdir [--name film] [--voice zh-CN-YunyangNeural] [--douyin]
+#                         [--bgm file] [--no-vertical] [--no-music] [--no-sfx] [--music-db -20]
+set -euo pipefail
+S="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+story="$(readlink -f "$1")"; outdir="$2"; shift 2
+name="film"; voice="zh-CN-YunyangNeural"; bgm=""; vertical=1; douyin=""; extra=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --name) name="$2"; shift 2;; --voice) voice="$2"; shift 2;; --bgm) bgm="$2"; shift 2;;
+    --no-vertical) vertical=0; shift;; --douyin) douyin="--douyin"; shift;;
+    --no-music|--no-sfx) extra+=("$1"); shift;;
+    --music-db) extra+=("$1" "$2"); shift 2;;
+    *) echo "unknown option $1" >&2; exit 2;;
+  esac
+done
+mkdir -p "$outdir"; cd "$outdir"
+python3 "$S/build.py" "$story" --lint --vertical   # errors stop here; warnings are printed and the film goes on
+python3 "$S/build.py" "$story" "$name.src.html"
+node "$S/vendor/render.mjs" "$name.src.html" --cover >/dev/null && mv "$name.src.cover.png" "$name-cover.png"   # feed thumbnail: scene 1, big title, no caption
+node "$S/vendor/render.mjs" "$name.src.html" --lines > "$name.lines.tsv"
+python3 "$S/tts.py" "$name.lines.tsv" "$name.clips" --voice "$voice"
+node "$S/vendor/render.mjs" "$name.src.html" "$name.raw.mp4" --voice "$name.clips" --captions --cues "$name.cues.json"
+python3 "$S/mix.py" "$name.raw.mp4" "$name.cues.json" "$name.mp4" ${bgm:+--bgm "$bgm"} ${extra[@]+"${extra[@]}"}
+python3 "$S/shots.py" "$name.mp4" "$name.sheet.jpg" --n 9
+python3 "$S/look.py" "$name.mp4" || echo "note  a still run over 2 s; give every sentence something moving, or cut on motion"   # dead-frame gate
+if python3 -c "import faster_whisper, pypinyin" 2>/dev/null; then
+  python3 "$S/verify.py" "$name.lines.tsv" "$name.mp4"   # transcribe the mix back; names any line whose syllables differ
+else echo "note  verify skipped: pip install faster-whisper pypinyin"; fi
+if [ "$vertical" = 1 ]; then
+  python3 "$S/build.py" "$story" "$name.v.src.html" --vertical $douyin
+  node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --cover >/dev/null && mv "$name.v.src.cover.png" "$name-vertical-cover.png"
+  node "$S/vendor/render.mjs" "$name.v.src.html" "$name.v.raw.mp4" --vertical --voice "$name.clips" --captions
+  python3 "$S/mix.py" "$name.v.raw.mp4" "$name.cues.json" "$name-vertical.mp4" ${bgm:+--bgm "$bgm"} ${extra[@]+"${extra[@]}"}
+  python3 "$S/shots.py" "$name-vertical.mp4" "$name-vertical.sheet.jpg" --n 6 --cols 6
+fi
+rm -f "$name.raw.mp4" "$name.v.raw.mp4"
+echo "done: $outdir/$name.mp4${vertical:+ and $name-vertical.mp4}"

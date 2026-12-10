@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.raw.mp4
+*.clips/
+*.lines.tsv
+*.cues.json
+*.src.html
+*.src.stills/
+*.sheet.jpg
+*-cover.png
+*.mp4
+*.stills/
+.DS_Store
+node_modules/
