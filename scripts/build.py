@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Turn a storyboard JSON into a video deck (HTML). Usage: build.py story.json out.src.html [--vertical]"""
-import html, json, pathlib, sys
+import html, json, pathlib, re, sys
 
 SKILL = pathlib.Path(__file__).resolve().parent.parent
 
@@ -115,8 +115,18 @@ def lint(story, vertical=False):
             events += sum(1 for h in ((sc.get("d") or {}).get(key) or []) if isinstance(h, dict) and h.get("b", 0) >= 1)
         if len(texts) > 1 and events < len(texts) - 1: warn(w, f"{len(texts)} sentences but only {events} events after beat 0; every sentence needs something moving (look.py will show the still run)")
         total += sec
+        for t in texts:
+            if re.search(r"\d", t): warn(w, f"digits in a sentence: the voice may read them as a year or a decimal; write them out: {t}")
     if 60 <= total <= 100 or len(scenes) == 0: pass
     else: warn("story", f"runs about {total:.0f} s by estimate; the rule is 60 to 100 s")
+    # Slop tells, from motionmaxxing's page-chrome lint (G5), read for explainers.
+    kicked = [sc for sc in scenes if isinstance(sc, dict) and sc.get("kicker")]
+    if len(scenes) >= 4 and (story.get("kicker") or len(kicked) == len(scenes)): warn("story", "a kicker on every scene is a label in a corner, the first slop tell — keep it for chapter changes only")
+    focused = any((sc.get("d") or {}).get("focus") for sc in scenes if isinstance(sc, dict))
+    kinds = {sc.get("kind") for sc in scenes if isinstance(sc, dict)}
+    if len(scenes) >= 5 and not focused and not kinds & {"custom", "table"}: warn("story", "every scene is the same wide shot; d.focus to push in on a pair, or a custom / table scene, so the frame changes")
+    bgs = {sc.get("bg") for sc in scenes if isinstance(sc, dict) and sc.get("bg")}
+    if len(bgs) >= 3: warn("story", "a different flat colour per scene is a swatch deck; keep one ground and let the light move")
     return P
 
 

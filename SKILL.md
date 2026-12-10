@@ -1,62 +1,71 @@
 ---
 name: explainer-video
-description: Turn a storyboard JSON into a narrated, captioned, animated explainer MP4 (16:9 and 9:16) with deterministic browser rendering, edge-tts voice, music that ducks under speech, a cover frame, and three automatic quality gates (storyboard lint, dead-frame check, voice-to-script verification). Use when asked to make a short explainer / 讲解视频 / 知识点短视频 / animated diagram video from text, a book section, or lecture notes, or to produce Douyin / 抖音 / 视频号 / Reels vertical explainers. Not for editing camera footage.
+description: Make a short narrated, captioned, animated explainer video (MP4, 16:9 and 9:16) from a storyboard JSON or plain narration, with deterministic browser rendering, free edge-tts voice, music that ducks under speech, a cover frame, an optional editable 剪映 (JianYing) draft, and three automatic quality gates (storyboard lint incl. slop tells, dead-frame check, voice-to-script verification). Also reads the rhythm of a reference video to compare. Use for 讲解视频 / 知识点短视频 / animated diagram explainers / Douyin 抖音 视频号 Reels vertical explainers, or to "make a video from this script". Not for camera footage.
 license: MIT
 ---
 
 # explainer-video
 
-A 60-second explainer from a JSON file: one fixed diagram, lit sentence by sentence, machine-narrated, captioned, with music. Two films per run (1920×1080 and 1080×1920), a cover each, and three gates that check the result with scripts instead of adjectives.
+One JSON file (or a narration text) in: a 60-second explainer out, narrated, captioned, animated, with a cover — and gates that check it with numbers. Synthesised from the best of the open-source video skills: the virtual-clock deck from visual-explainer, the measured motion and slop tells of motionmaxxing, the shot cards and the 剪映 export idea of video-shotcraft, the rhythm read of rea-video, caption rules from Remotion — on lecture-anim's engine.
 
 ```
-storyboard.json ──build──▶ HTML deck ──render (virtual clock)──▶ frames ──ffmpeg──▶ MP4
-                                 │                                        ▲
-                                 └──edge-tts──▶ voice clips ──────────────┘   mix.py: music ducks, loudnorm
+storyboard.json ─build─▶ HTML deck ─render (virtual clock)─▶ frames ─ffmpeg─▶ MP4 ──▶ 剪映 draft (optional)
+narration.txt  ─narrate─┘                 ▲                                  │
+                                   edge-tts clips ◀── verify.py ◀── look.py ◀─┘
+reference.py: read a competitor's rhythm, compare with yours
 ```
 
-## One command
+## Entry points
 
 ```bash
-bash scripts/make.sh story.json outdir --name film [--douyin] [--voice zh-CN-XiaoxiaoNeural] [--bgm track.mp3]
+# 1. storyboard → two films, covers, three gates
+bash scripts/make.sh story.json out --name film [--douyin] [--jianying] [--voice zh-CN-XiaoxiaoNeural] [--bgm track.mp3]
+
+# 2. plain narration (paragraphs = scenes, sentences = captions) → the same
+bash scripts/make.sh narration.txt out --name film --title "钩子标题" --douyin
+
+# 3. read a reference film's rhythm next to yours
+python3 scripts/reference.py theirs.mp4 out/film.mp4
+
+# 4. an editable 剪映 draft from a finished run (make.sh --jianying does it inline)
+python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.tsv out/film.clips --name film
 ```
 
-Steps, in order: lint the storyboard (errors stop, warnings print) → build → cover → voice → render → mix → contact sheet → **look** (dead frames) → **verify** (voice vs script) → the same for vertical. Edits to anything but sentence text reuse the voice clips; only changed sentences are re-read.
+First run: `bash scripts/doctor.sh --fix` (Python 3.10+, Node 18+, ffmpeg with libass, a Chromium; installs edge-tts and playwright-core). `pip install pyJianYingDraft` unlocks the 剪映 export. Set `VE_CHROME` if no Chrome is found.
 
-First run: `bash scripts/doctor.sh` (needs Python 3.10+, Node 18+, ffmpeg with libass, a Chromium; `--fix` installs edge-tts and playwright-core). Set `VE_CHROME=/path/to/chrome` if none is found.
+## Write it
 
-## Write the storyboard
+- **Shot library** `references/shots.md`: twelve named recipes (hook-card, quote-card, map-build, push-in-pair, chain, table-row-reveal, number-meter, timeline, compare-two, cycle, cause-chain, close-source) with copyable snippets. Walk hook → map → two or three close-ups → source.
+- **Format** `references/storyboard.md`; **rules** `references/checklist.md`; **why** `references/design.md`.
+- One sentence is one beat. **Every sentence needs a visual event.** Under 20 characters. Numbers written out. The first scene's title is the hook: three seconds on short-video platforms.
+- `d.focus: [ids]` pushes the camera in on a pair and hides the rest — the default for any "A acts on B" sentence.
+- Close on one line to remember and the source. Health content adds "不构成医疗建议".
+- Don't: a kicker on every scene, five wide shots in a row, a flat colour per scene, dissolves, a sentence nothing happens in. `lint` names each.
 
-Full format in `references/storyboard.md`; hard rules in `references/checklist.md`; the why in `references/design.md`. Start from `assets/examples/hello.json` (three scenes) or `yiwu-jiang-yiwu.json` (hook, calligraphy card, diagram, three close-ups, close).
+## The gates (automatic in make.sh)
 
-- One sentence is one beat. **Every sentence needs a visual event** — a panel block sliding in, a node lighting, the camera moving. `lint` names a sentence without one.
-- Under 20 characters a sentence (18 for the last caption in vertical). Numbers spelled out, no symbols.
-- The title of the first scene is the hook; on short-video platforms it has three seconds.
-- `kind: diagram` scenes share one `nodes`/`edges` figure across the film; only highlights move. `d.focus: [ids]` pushes the camera in on a pair and hides the rest — use it for every "A acts on B" sentence instead of holding the wide shot.
-- `kind: custom` scenes carry their own HTML/SVG (a vertical calligraphy card, for instance); elements with `pb p1…p5` appear on that beat.
-- `kind: table` for "items × attributes".
-- Close on one line to remember and the source. Medical content adds "不构成医疗建议".
+| gate | catches |
+|---|---|
+| `build.py` lint | structure errors stop the build; warns on long sentences, vertical titles and orphans, missing events, long holds, digits, and the slop tells above |
+| `look.py` | share of frames in motion, longest still run (fails over 2 s), cut count |
+| `verify.py` | transcribes the finished mix and compares to the script **by syllable**; lists lines to listen to |
 
-## Check before you trust it
+Before the video: `render.mjs deck.src.html --stills` and `shots.py film.mp4 sheet.jpg --n 9` — look at every frame.
 
-- `render.mjs deck.src.html --stills` → one PNG per scene, fully played. Look at every one; fix crowding and overlap before rendering.
-- `shots.py film.mp4 sheet.jpg --n 9` → the contact sheet: captions, highlights and arrows land on the same sentence; the last caption is a whole sentence.
-- `look.py film.mp4` → share of moving frames, longest still run. Over 2 s fails; give the held sentence something to do.
-- `verify.py lines.tsv film.mp4` → lists lines whose syllables differ from the script; listen to those.
+## 剪映 export
+
+`--jianying` keeps the silent render and writes a draft into your drafts folder (`JIANYING_DRAFTS`, or the Windows default): picture cut at every scene, one voice clip and one caption per sentence, music on its own track with a fade. Open 剪映 and the draft is in the list — trim scenes, retime lines, fix a caption, add effects, export from there. Written with pyJianYingDraft; 剪映 5.9–10.x read the format.
 
 ## Options
 
 | | |
 |---|---|
-| `--douyin` | vertical layout that keeps text out of the app's top bar, button rail and caption zone |
-| `--voice` | edge-tts voice; `zh-CN-YunyangNeural` (news anchor, default), `zh-CN-XiaoxiaoNeural` (warm) |
-| `--bgm file` | your track; default is the bundled public-domain guqin piece 《秋风词》 |
-| `--no-music` `--no-sfx` `--music-db -20` | silence the bed or the scene ticks; set how far under speech the music sits |
+| `--douyin` | vertical layout clear of the app's top bar, button rail and caption zone |
+| `--voice` | edge-tts voice; `zh-CN-YunyangNeural` (default), `zh-CN-XiaoxiaoNeural` |
+| `--bgm file` `--no-music` `--no-sfx` `--music-db -20` | the bed; default the bundled public-domain guqin piece 《秋风词》 |
 | `--no-vertical` | landscape only |
+| `--title` | hook title when the input is a narration .txt |
 
 ## Style
 
-The default look is paper (#F4EFE4), ink (#2B2622), vermilion (#B5382A), a serif for titles. Override with `bg` / `ink` / `accent` in the storyboard. Motion is measured: edges draw in 0.55 s decelerating, nodes land from 1.08×, scenes cut on motion, a warm and a cool light drift across the background. Don't add fades.
-
-## Not for
-
-Camera footage, talking-head cuts, generative video. This renders what you can describe as a diagram, a table or HTML.
+Paper, ink, vermilion, a serif for titles; override with `bg` / `ink` / `accent`. Motion is measured, not guessed: edges draw in 0.55 s decelerating, nodes land from 1.08×, scenes cut on motion, two lights cross the background so no frame is still. Don't add fades.

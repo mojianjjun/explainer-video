@@ -1,80 +1,51 @@
 # explainer-video
 
-**A 60-second animated explainer from one JSON file.** Deterministic browser rendering, free edge-tts narration, music that ducks under speech, a cover frame, 16:9 and 9:16 from the same storyboard — and three gates that check the result with numbers instead of adjectives.
+**A narrated, captioned, animated explainer from one JSON file — or a plain script — with gates that check the result with numbers, and an editable 剪映 draft on request.** 16:9 and 9:16 from one source. 13 scripts, about 2,250 lines, MIT. No server, no API key, no camera footage.
 
-**一条 JSON 出一条 60 秒动画讲解片。** 浏览器按虚拟时钟逐帧渲染（慢机器不掉帧），edge-tts 免费配音，背景音乐在人声下自动压低，自动出封面，横竖两条片——外加三道用脚本量数字的质量闸门。
+**一条 JSON（或一段解说词）出一条 60 秒动画讲解片**：虚拟时钟确定性渲染，edge-tts 免费配音，音乐在人声下压低，自动封面，三道用脚本量数字的质量闸门，可选导出剪映草稿精修。
 
-```
-storyboard.json ──build──▶ HTML deck ──render (virtual clock)──▶ frames ──ffmpeg──▶ MP4
-                                 │                                        ▲
-                                 └──edge-tts──▶ voice clips ──────────────┘   mix.py: music ducks, loudnorm
-```
+It takes the strongest idea from each open-source video skill it was built from:
 
-## Why / 为什么这样做
-
-- **Deterministic.** The renderer owns time: every animation advances only when the clock ticks, so a slow machine renders the same film as a fast one and a still matches the video frame for frame.
-- **Checked, not hoped.** `lint` rejects broken storyboards, `look.py` measures dead frames, `verify.py` transcribes the finished voice back and compares it to the script by syllable. One command runs all three.
-- **Measured motion.** Timings come from a frame-accurate decode of 53 professional motion moments — not taste. See `references/design.md`.
-- **A diagram, not a slideshow.** One figure for the whole film; the camera pushes in on a pair when a sentence is about "A acts on B"; edges draw toward their target; a warm and a cool light cross the paper so no frame is still.
-- **≈2,000 lines, 9 scripts, no server, no key.** Python, Node, ffmpeg, a Chromium.
-
-- **确定性渲染**：渲染器掌握时间，慢机器和快机器出一样的片。
-- **量化验收**：lint 拦坏分镜，`look.py` 量死帧，`verify.py` 把成片转写回来按拼音对原稿。
-- **动效有依据**：时长和缓动来自对 53 个专业片的逐帧测量。
-- **一张图，不是幻灯片**：镜头会推近到相关的两个节点，边会朝目标画过去，背景有光在走。
-- **约 2,000 行、9 个脚本，不需要服务器和 API key。**
+| from | taken | where |
+|---|---|---|
+| visual-explainer | the HTML deck under a **virtual clock** — every frame a deterministic function of time | `scripts/vendor/driver.js` |
+| motionmaxxing | **measured motion** (53 pro moments, 4,288 moves) and its **slop autopsy** | timings in `deck.js`; tells in `lint`; `look.py` is its G2 |
+| video-shotcraft | **shot recipe cards**, and the **剪映 draft export** so a human can fine-edit | `references/shots.md`; `scripts/jianying.py` |
+| rea-video | **reading a reference film's rhythm** — cuts, shot lengths, change cadence | `scripts/reference.py` |
+| remotion-captions | caption rules: size, line length, contrast | `deck.css`, `lint` |
+| lecture-anim | the engine and the gates: lint, pinyin-level **verify**, camera push-in, Douyin safe area, two-pass loudnorm | throughout |
 
 ## Quick start
 
 ```bash
 git clone https://github.com/mojianjjun/explainer-video.git && cd explainer-video
-bash scripts/doctor.sh            # Python 3.10+, Node 18+, ffmpeg (libass), a Chromium; --fix installs what it can
-bash scripts/make.sh assets/examples/hello.json out --name hello
+bash scripts/doctor.sh --fix                 # Python 3.10+, Node 18+, ffmpeg (libass), Chromium
+bash scripts/make.sh assets/examples/hello.json out --name hello --douyin
+# plain narration instead of a storyboard:
+bash scripts/make.sh script.txt out --name film --title "钩子标题" --douyin
 ```
 
-Output in `out/`: `hello.mp4` (1920×1080), `hello-vertical.mp4` (1080×1920), `hello-cover.png`, `hello-vertical-cover.png`, two contact sheets, and the voice clips (reused on the next run).
+Output in `out/`: `film.mp4` (1920×1080), `film-vertical.mp4` (1080×1920), two covers, two contact sheets, the voice clips (reused next run; only changed sentences are re-read).
 
-Install as an agent skill: `npx skills add mojianjjun/explainer-video`, or drop the folder where your agent reads `SKILL.md`.
+As an agent skill: `npx skills add mojianjjun/explainer-video`, or drop the folder where your agent reads `SKILL.md`.
 
-## The storyboard
-
-```json
-{
-  "title": "三句话讲清一件事",
-  "nodes": [ { "id": "a", "x": 320, "y": 131, "label": "写", "sub": "一句话一拍" } ],
-  "edges": [ { "id": "ab", "from": "a", "to": "b", "kind": "solid", "flow": true } ],
-  "scenes": [
-    { "title": "三句话，讲清楚一件事", "ghost": true,
-      "say": ["一条讲解视频，一个镜头都不用拍", "写好三句解说，剩下的交给脚本"],
-      "panel": [ { "t": "term", "text": "讲解视频", "b": 1 } ] },
-    { "kind": "diagram", "title": "写、渲、查，三步",
-      "say": [ "先写分镜，一句话配一个画面变化", "浏览器按虚拟时钟逐帧截图", "三道闸门把住结构、死帧和读音" ],
-      "d": { "base": "ink", "skeleton": true,
-             "highlight": [ { "nodes": ["a"], "b": 1 }, { "nodes": ["b"], "edges": ["ab"], "b": 2 } ] } }
-  ]
-}
-```
-
-One sentence is one beat. **Every sentence needs a visual event** — a block sliding in, a node lighting, the camera moving; `lint` tells you which sentence has none. Full format: `references/storyboard.md`. Rules: `references/checklist.md`. A complete film: `assets/examples/yiwu-jiang-yiwu.json` (hook → vertical calligraphy card → diagram → three camera close-ups → close on the source).
-
-一句解说一个节拍，**每句话至少一个画面事件**。完整格式见 `references/storyboard.md`（中文）。
-
-## Options
-
-| | |
-|---|---|
-| `--douyin` | vertical layout that keeps text clear of the app's top bar, button rail and caption zone · 抖音安全区 |
-| `--voice` | edge-tts voice; default `zh-CN-YunyangNeural`, warm female `zh-CN-XiaoxiaoNeural` |
-| `--bgm file` | your track; default the bundled public-domain guqin piece 《秋风词》 |
-| `--no-music` `--no-sfx` `--music-db -20` | drop the bed or the scene ticks; set how far under speech the music sits |
-| `--no-vertical` | landscape only |
-
-## What a run checks
+## What one run checks
 
 ```
-lint: 0 errors, 1 warnings          ← storyboard structure and rules
-look.py: frames that move 31.4%    ← dead-frame gate; longest still run must stay under 2 s
-verify.py: 0 of 15 lines below 75% ← voice matches the script syllable by syllable
+lint: 0 errors, 1 warnings              structure, rules, slop tells
+look.py: frames that move 26.9%         dead-frame gate; longest still must stay under 2 s
+verify.py: 0 of 7 lines below 75%       voice matches the script syllable by syllable
+```
+
+And a reference film next to yours:
+
+```
+$ python3 scripts/reference.py competitor.mp4 out/film.mp4
+                          competitor.mp4            film.mp4
+cuts                                   14                      0
+shot length s median                  2.1                    4.2
+events per 10 s                       6.0                    4.0
+frames that move %                    71                     31
 ```
 
 ## Measured on the example film
@@ -85,18 +56,25 @@ verify.py: 0 of 15 lines below 75% ← voice matches the script syllable by syll
 | longest still run | 5.9 s | 2.9 s |
 | voice lines matching the script | unchecked | 15/15 |
 
+## 剪映 / JianYing export
+
+`make.sh … --jianying` keeps the silent render and writes a draft (via [pyJianYingDraft](https://github.com/GuanYixuan/pyJianYingDraft), `pip install pyJianYingDraft`): picture cut at every scene, one voice clip and one caption per sentence, music on its own track. Open 剪映 and the draft is in the list. `JIANYING_DRAFTS=/path/to/JianyingPro\ Drafts` if the default is not found. 剪映 5.9–10.x.
+
 ## Layout
 
 ```
-SKILL.md                      what an agent reads
-scripts/build.py              storyboard → HTML; lint
-scripts/render.mjs            HTML → MP4 / stills / cover / lines  (vendor/driver.js = virtual clock)
-scripts/tts.py  mix.py        edge-tts narration; music duck, loudnorm
-scripts/look.py  verify.py  shots.py   the gates and the contact sheet
-scripts/make.sh  doctor.sh  selftest.py
-assets/deck.css  deck.js      the look and the motion (GSAP, vendored)
-assets/examples/              hello.json (minimal), yiwu-jiang-yiwu.json (full)
-references/                   storyboard.md, checklist.md, design.md
+SKILL.md                  what an agent reads
+scripts/build.py          storyboard → HTML; lint (19 rules + slop tells)
+scripts/render.mjs        HTML → MP4 / stills / cover / lines   (vendor/driver.js = virtual clock)
+scripts/tts.py mix.py     edge-tts; music duck, two-pass loudnorm
+scripts/look.py verify.py shots.py    dead frames; voice vs script; contact sheet
+scripts/narrate.py        plain narration → storyboard
+scripts/jianying.py       finished run → editable 剪映 draft
+scripts/reference.py      read any film's rhythm; compare two
+scripts/make.sh doctor.sh selftest.py
+assets/deck.css deck.js   the look and the motion (GSAP, vendored)
+assets/examples/          hello.json (minimal), yiwu-jiang-yiwu.json (full)
+references/               shots.md (12 recipes), storyboard.md, checklist.md, design.md
 ```
 
 ## Not for
@@ -105,4 +83,4 @@ Camera footage, talking-head cuts, generative video. It renders what you can des
 
 ## Licence
 
-MIT. Third-party components and their licences: `THIRD-PARTY-NOTICES.md`.
+MIT. Third-party components and licences: `THIRD-PARTY-NOTICES.md`.

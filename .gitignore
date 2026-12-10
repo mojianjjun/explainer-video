@@ -12,3 +12,6 @@ __pycache__/
 *.stills/
 .DS_Store
 node_modules/
+
+out*/
+drafts/

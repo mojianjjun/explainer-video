@@ -39,6 +39,26 @@ Stills and a contact sheet come before the video: `render.mjs --stills` writes e
 
 `build.py --douyin` (vertical only) adds `data-platform="douyin"` and a scoped CSS block: the caption sits at 77% height, the text column stays out of the right-hand button rail, the title drops below the top bar. Default vertical is left alone for other apps.
 
+## Slop tells, linted
+
+motionmaxxing's autopsy of rejected AI films ranked 25 default patterns; its page-chrome lint (G5) catches them. Four apply to explainers and are warnings in `lint`: a kicker on every scene (a brand label in a corner), five or more wide shots in a row with no `focus`, `custom` or `table` scene (the same frame for a minute), a different flat colour per scene (a swatch deck), and a sentence with no visual event. The rest are prevented by construction: there is no letter-typed headline, no vibe-coded UI card, no dissolve.
+
+## Shot recipes, not layouts
+
+video-shotcraft's library is 124 named shot cards a director can call by name. `references/shots.md` is the explainer equivalent: twelve recipes the engine already renders, each with its "when" and a snippet. A film walks hook-card → map-build → two or three push-in-pairs → close-source; a quotation gets a quote-card; items × attributes get table-row-reveal.
+
+## Read the reference, then measure yours
+
+rea-video breaks a film into shots and a change timeline. `reference.py` does the narrow part that matters for pacing with ffmpeg and numpy alone: cuts (frame change above 8), shot lengths, change points inside shots (peaks above 1), share of moving frames at `look.py`'s threshold. Give it a competitor's film and yours and it prints the two side by side. The number to look at is events per 10 seconds; if yours is under 70% of theirs, more sentences need a visual event or the cut needs to land on motion.
+
+## An editable draft, because the last 10% is human
+
+video-shotcraft hands the film to 剪映 as a draft; the idea is right for anyone publishing on Douyin, where 剪映 is the standard editor. `jianying.py` (pyJianYingDraft, MIT) writes the silent render cut at every scene, each narration clip and caption as its own segment on its own track, the music with a fade. The gates have already passed; the draft is for taste.
+
+## Plain narration is the same pipeline
+
+A script with blank lines between paragraphs becomes a storyboard (`narrate.py`) and goes through lint, voice, render and the gates like any other. The lint will say the sentences are too long; trim the text, not the rule.
+
 ## Things that bit, in order of cost
 
 - **CSS colour alpha needs a slash.** `rgb(120 90 40 .07)` is invalid and the whole declaration is dropped silently; `rgb(120 90 40 / .07)` is right. The background wash in this skill's ancestor never rendered for this reason, and the caption bar used a fallback colour for months. Check `getComputedStyle(el).backgroundImage` before believing a gradient exists.
@@ -50,6 +70,6 @@ Stills and a contact sheet come before the video: `render.mjs --stills` writes e
 - **One-pass `loudnorm` undershoots** (−17.6 LUFS) and cannot be combined with `-filter_complex` as `-af`. Measure, then apply with the measured values, inside the chain.
 - **Measuring motion on a 9:16 film by squashing it to 160×90 hides the motion.** Keep the aspect ratio.
 
-## Deliberately not included
+## Scope
 
-Transcription of source videos, book indexing, synthesized music, a graph-to-storyboard scaffolder. They live in the ancestor skill this was distilled from; they are input-side conveniences, not the pipeline.
+The skill is standalone: it needs Python, Node, ffmpeg, a Chromium and the network once for edge-tts. Book indexing, source-video transcription and a graph-to-storyboard scaffolder are input-side tools that live outside it; `reference.py` reads a finished film, not a book.

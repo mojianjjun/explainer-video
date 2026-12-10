@@ -16,4 +16,8 @@ GSAP 3.15.1, Copyright (c) 2008–2026 GreenSock. Free for any use including com
 
 ## Optional Python dependencies (installed by the user, not vendored)
 
-edge-tts (GPL-3.0), faster-whisper (MIT), pypinyin (MIT), numpy (BSD-3), PyMuPDF (AGPL-3.0) if you use the PDF route. They are invoked as tools; none of their code is included here.
+edge-tts (GPL-3.0), faster-whisper (MIT), pypinyin (MIT), numpy (BSD-3), pyJianYingDraft (MIT) for the 剪映 draft export. They are invoked as tools; none of their code is included here.
+
+## Ideas, with thanks
+
+The virtual-clock deck comes from visual-explainer (vendored above). The default timings and the slop tells are measured findings of [motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) (Apache-2.0), applied as numbers, not code. The shot-recipe idea and the 剪映 export follow [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) (Apache-2.0). `reference.py` reimplements the rhythm read of [rea-video](https://github.com/JuneYaooo/rea-video) (Apache-2.0) in numpy. Caption rules follow Remotion's captions skill.
