@@ -40,8 +40,11 @@ First run: `bash scripts/doctor.sh --fix` (Python 3.10+, Node 18+, ffmpeg with l
 
 ## Write it
 
+- **Source → graph first**: `references/extract.md` — read a chapter or a script, write `graph.json` (3–7 nodes with **aliases**, typed edges, an order) and `claims.json` (what each close-up says), then `scripts/story.py graph.json claims.json -o story.json` scaffolds hook → map → close-ups → close and lints itself. **De-duplicate**: 怒 / 愤怒 / 生气 is one node with aliases; the lint and `@` accept any of them.
 - **Shot library** `references/shots.md`: twelve named recipes (hook-card, quote-card, map-build, push-in-pair, chain, table-row-reveal, number-meter, timeline, compare-two, cycle, cause-chain, close-source) with copyable snippets. Walk hook → map → two or three close-ups → source.
 - **Format** `references/storyboard.md`; **rules** `references/checklist.md`; **why** `references/design.md`.
+- **`@name` lights the node.** Write `@生气 的时候，想一件 @难过 的事` — the `@` is stripped, the word becomes a keyword in the caption, and the node (怒, 悲) lights on that beat. Any alias works. A `@` that matches nothing is reported.
+- **`cast.json` for a series**: one file of `{"node_id": {"aliases": [...], "sub": "…"}}` shared by every episode; `"cast": "cast.json"` in each storyboard merges it. Episode 3 and episode 47 show the same 怒.
 - One sentence is one beat. **Every sentence needs a visual event.** Under 20 characters. Numbers written out. The first scene's title is the hook: three seconds on short-video platforms.
 - `d.focus: [ids]` pushes the camera in on a pair and hides the rest — the default for any "A acts on B" sentence.
 - Close on one line to remember and the source. Health content adds "不构成医疗建议".

@@ -92,6 +92,7 @@ class Lint(unittest.TestCase):
 
     def test_real_examples_have_no_errors(self):
         for f in sorted((HERE.parent / "assets" / "examples").glob("*.json")):
+            if f.name.endswith(("-graph.json", "-claims.json")): continue  # story.py inputs, not storyboards
             with self.subTest(example=f.name):
                 self.assertEqual(errors(json.loads(f.read_text(encoding="utf-8")), True), [])
 

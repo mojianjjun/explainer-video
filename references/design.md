@@ -55,6 +55,18 @@ rea-video breaks a film into shots and a change timeline. `reference.py` does th
 
 video-shotcraft hands the film to 剪映 as a draft; the idea is right for anyone publishing on Douyin, where 剪映 is the standard editor. `jianying.py` (pyJianYingDraft, MIT) writes the silent render cut at every scene, each narration clip and caption as its own segment on its own track, the music with a fade. The gates have already passed; the draft is for taste.
 
+## Mention is the link
+
+huobao-drama lets a storyboard prompt name a character with `@林晚` and the system binds it to that character's asset. For a diagram the same move removes two whole classes of error: write `@生气 的时候，想一件 @难过 的事`, and `build.py` strips the `@`, makes 生气 and 难过 caption keywords, and lights the nodes they resolve to (怒, 悲 — through their aliases) on that beat. Nothing lit that the voice does not name; no keyword that is not in its sentence. An `@` that matches no node is reported, never shown. Explicit `d` blocks still own edges, fills and focus; `@` only adds highlights.
+
+## De-duplicate into one node with aliases
+
+huobao's extractor pulls characters out of a script and merges duplicates. A source text says 怒, 愤怒, 怒气 and 生气; the diagram shows one node labelled 怒 and carries the rest as `aliases`. The consistency lint accepts any alias, `@` accepts any alias, and `cast.json` keeps the same node (label, aliases, caption) identical across every episode of a series. `references/extract.md` is the stage that produces the graph; `story.py` turns it into the skeleton.
+
+## Snapshots, because an agent iterates
+
+huobao keeps a history of each script rewrite and lets you roll back. `make.sh` copies the storyboard into `out/<name>.history/` whenever its hash changes; a run on an unchanged file adds nothing. Twenty rounds of "make the hook sharper" leave twenty small JSON files, not one overwritten file.
+
 ## A series is a batch
 
 ViMax turns a long novel into many episodes; moyin-creator is "production grade". For a daily series the unit of work is a folder, not a file. `batch.py` runs every storyboard through `make.sh` with shared options, skips the ones whose film already exists (so an interrupted night resumes), and ends with a table and `batch-report.json`: minutes, share of moving frames, longest still, voice lines verified, per film.

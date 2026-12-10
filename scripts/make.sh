@@ -23,6 +23,8 @@ mkdir -p "$outdir"; cd "$outdir"
 case "$story" in *.txt)   # plain narration: moshuo-video's path — paragraphs become scenes, sentences become captions
   python3 "$S/narrate.py" "$story" ${name_title:+--title "$name_title"} > "$name.story.json"; story="$PWD/$name.story.json";;
 esac
+# Snapshot the storyboard when its content changes (huobao-drama's history): an agent iterating keeps a way back.
+python3 "$S/snapshot.py" "$story" "$name.history"
 bgm_file="${bgm:-$S/../assets/bgm/qiufengci.mp3}"
 export_draft() {   # $1 = raw mp4, $2 = draft name; the films are done by now, so a failed draft is a note, not a stop
   if python3 -c "import pyJianYingDraft" 2>/dev/null; then
@@ -37,6 +39,7 @@ node "$S/vendor/render.mjs" "$name.src.html" --cover >/dev/null && mv "$name.src
 node "$S/vendor/render.mjs" "$name.src.html" --lines > "$name.lines.tsv"
 python3 "$S/tts.py" "$name.lines.tsv" "$name.clips" --voice "$voice"
 node "$S/vendor/render.mjs" "$name.src.html" "$name.raw.mp4" --voice "$name.clips" --captions --cues "$name.cues.json"
+python3 "$S/srt.py" "$name.cues.json" "$name.lines.tsv" "$name.srt"
 python3 "$S/mix.py" "$name.raw.mp4" "$name.cues.json" "$name.mp4" ${bgm:+--bgm "$bgm"} ${extra[@]+"${extra[@]}"}
 python3 "$S/shots.py" "$name.mp4" "$name.sheet.jpg" --n 9
 python3 "$S/look.py" "$name.mp4" || echo "note  a still run over 2 s; give every sentence something moving, or cut on motion"   # dead-frame gate
@@ -58,4 +61,4 @@ if [ "$vertical" = 1 ]; then
 fi
 [ -n "$jianying" ] && { export_draft "$name.raw.mp4" "$name"; [ "$vertical" = 1 ] && export_draft "$name.v.raw.mp4" "$name-vertical"; true; }
 rm -f "$name.raw.mp4" "$name.v.raw.mp4"
-echo "done: $outdir/$name.mp4${vertical:+ and $name-vertical.mp4}"
+if [ "$vertical" = 1 ]; then echo "done: $outdir/$name.mp4 and $name-vertical.mp4"; else echo "done: $outdir/$name.mp4"; fi

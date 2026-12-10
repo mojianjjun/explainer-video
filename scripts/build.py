@@ -27,6 +27,50 @@ def block(b):
     return f'<p class="{cls}">{esc(b["text"])}</p>'
 
 
+def resolve(story, path):
+    """huobao-drama's @角色 reference, for diagrams: write "@悲 能克制 @怒" and the sentence names 悲, highlights
+    it as a keyword and lights the node on that beat. Also merges cast.json (a series' shared characters) by node id.
+    Mutates and returns the story. Names match a node's label or one of its aliases (怒 matches 愤怒 / 怒气)."""
+    import os
+    cast = story.get("cast")
+    if isinstance(cast, str):
+        cp = os.path.join(os.path.dirname(os.path.abspath(path)), cast)
+        story["cast"] = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+    if isinstance(story.get("cast"), dict) and story.get("nodes"):
+        for n in story["nodes"]:
+            for k, v in (story["cast"].get(n["id"]) or {}).items(): n.setdefault(k, v)
+    names = {}   # label or alias -> (id, the word as written, for the caption keyword)
+    for n in story.get("nodes") or []:
+        for a in [n.get("label", "")] + list(n.get("aliases") or []):
+            if a: names[a] = (n["id"], a)
+    story["_unresolved"] = []
+    for sc in story["scenes"]:
+        say = sc.get("say")
+        if not isinstance(say, list): continue
+        for j, s in enumerate(say):
+            t = s.get("text") if isinstance(s, dict) else s
+            if not isinstance(t, str) or "@" not in t: continue
+            hits = []
+            def sub(m):
+                name = m.group(1)
+                if name in names: hits.append(names[name])
+                else: story["_unresolved"].append(name)
+                return name   # the @ never reaches the caption; an unmatched name is reported, not shown
+            t2 = re.sub(r"@([^\s，。！？、：；,.!?:;@]+)", sub, t)
+            if isinstance(s, dict): s["text"] = t2
+            else: sc["say"][j] = {"text": t2}
+            s = sc["say"][j]
+            s.setdefault("kw", [])
+            for nid, word in hits:
+                if word not in s["kw"]: s["kw"].append(word)
+                if sc.get("kind") == "diagram":
+                    d = sc.setdefault("d", {}); hl = d.setdefault("highlight", [])
+                    e = next((e for e in hl if e.get("b") == j + 1), None)
+                    if e is None: hl.append({"nodes": [nid], "b": j + 1})
+                    elif nid not in (e.get("nodes") or []): e.setdefault("nodes", []).append(nid)
+    return story
+
+
 def lint(story, vertical=False):
     """Storyboard checks that need no browser. ERROR: build.py or deck.js would crash, or a setting
     silently does nothing. WARN: a rule from references/checklist.md is broken. Returns [(level, where, msg)]."""
@@ -99,9 +143,9 @@ def lint(story, vertical=False):
                 err(w, "d.stagger must be a non-negative number of seconds")
             # Consistency (jellyfish's point): a node lit in this scene should be named in this scene.
             said = "".join(texts)
-            labels = {n["id"]: n.get("label", "") for n in story.get("nodes", [])}
+            labels = {n["id"]: [n.get("label", "")] + list(n.get("aliases") or []) for n in story.get("nodes", [])}
             for x in {x for key in ("highlight", "fill") for h in d.get(key) or [] for x in h.get("nodes") or []} | set(d.get("focus") or []):
-                if labels.get(x) and labels[x] not in said: warn(w, f'lights node "{x}" ({labels[x]}) but no sentence in this scene says {labels[x]}; the eye goes where the voice is not')
+                if labels.get(x) and not any(a and a in said for a in labels[x]): warn(w, f'lights node "{x}" ({labels[x][0]}) but no sentence in this scene says {labels[x][0]} or an alias; the eye goes where the voice is not')
         elif kind is not None:
             err(w, f'unknown kind {kind!r}: diagram, table, custom, or leave it out')
         for b in sc.get("panel") or []:
@@ -162,12 +206,15 @@ def main():
     except json.JSONDecodeError as e:
         raise SystemExit(f"{args[0]} is not valid JSON: {e}")
     if not isinstance(story, dict): raise SystemExit(f"{args[0]} must be a JSON object with a scenes list")
+    story = resolve(story, args[0])
+    for name in sorted(set(story.get("_unresolved") or [])): print(f"WARN  story: @{name} matches no node label or alias", file=sys.stderr)
     problems = lint(story, vertical)
     for lvl, where, msg in problems: print(f"{lvl} {where}: {msg}", file=sys.stderr)
     errs = sum(p[0] == "ERROR" for p in problems)
     print(f"lint: {errs} errors, {len(problems) - errs} warnings", file=sys.stderr)
     if "--lint" in flags: sys.exit(2 if errs else (1 if "--strict" in flags and problems else 0))
     if errs: sys.exit(2)
+    story.pop("_unresolved", None)
     if len(args) < 2: raise SystemExit("usage: build.py story.json out.src.html [--vertical]")
     out = pathlib.Path(args[1])
     theme = f':root{{--paper:{story.get("bg", "#F4EFE4")};--ink:{story.get("ink", "#2B2622")};--accent:{story.get("accent", "#B5382A")}}}' if any(k in story for k in ("bg", "ink", "accent")) else ""
