@@ -19,17 +19,22 @@ reference.py: read a competitor's rhythm, compare with yours
 
 ```bash
 # 1. storyboard → two films, covers, three gates
-bash scripts/make.sh story.json out --name film [--douyin] [--jianying] [--voice zh-CN-XiaoxiaoNeural] [--bgm track.mp3]
+bash scripts/make.sh story.json out --name film [--douyin] [--jianying] [--carousel] [--mood calm|warm|bright|tense] [--voice zh-CN-XiaoxiaoNeural] [--bgm track.mp3]
 
-# 2. plain narration (paragraphs = scenes, sentences = captions) → the same
-bash scripts/make.sh narration.txt out --name film --title "钩子标题" --douyin
+# 2. plain narration (paragraphs = scenes, sentences = captions) → the same; the title comes from the first line
+bash scripts/make.sh narration.txt out --name film --douyin
 
-# 3. read a reference film's rhythm next to yours
+# 3. a whole folder as one series: shared voice, layout and music; resumable; a report at the end
+python3 scripts/batch.py stories/ out --douyin --mood calm --carousel
+
+# 4. read a reference film's rhythm next to yours
 python3 scripts/reference.py theirs.mp4 out/film.mp4
 
-# 4. an editable 剪映 draft from a finished run (make.sh --jianying does it inline)
+# 5. an editable 剪映 draft from a finished run (make.sh --jianying does it inline)
 python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.tsv out/film.clips --name film
 ```
+
+`--carousel` also writes one clean image per scene (vertical, no caption) for a 公众号 / 小红书 picture post. `--mood` synthesizes a backing track in that mood instead of the bundled guqin, so a series does not repeat one piece 365 times.
 
 First run: `bash scripts/doctor.sh --fix` (Python 3.10+, Node 18+, ffmpeg with libass, a Chromium; installs edge-tts and playwright-core). `pip install pyJianYingDraft` unlocks the 剪映 export. Set `VE_CHROME` if no Chrome is found.
 
@@ -46,7 +51,7 @@ First run: `bash scripts/doctor.sh --fix` (Python 3.10+, Node 18+, ffmpeg with l
 
 | gate | catches |
 |---|---|
-| `build.py` lint | structure errors stop the build; warns on long sentences, vertical titles and orphans, missing events, long holds, digits, and the slop tells above |
+| `build.py` lint | structure errors stop the build; warns on long sentences, vertical titles and orphans, missing events, long holds, digits, the slop tells above, and a node lit without its name spoken (consistency) |
 | `look.py` | share of frames in motion, longest still run (fails over 2 s), cut count |
 | `verify.py` | transcribes the finished mix and compares to the script **by syllable**; lists lines to listen to |
 
@@ -61,10 +66,12 @@ Before the video: `render.mjs deck.src.html --stills` and `shots.py film.mp4 she
 | | |
 |---|---|
 | `--douyin` | vertical layout clear of the app's top bar, button rail and caption zone |
+| `--carousel` | one clean image per scene (vertical, no caption) for a picture post |
+| `--mood calm\|warm\|bright\|tense` | synthesize the backing track in this mood instead of the bundled guqin |
 | `--voice` | edge-tts voice; `zh-CN-YunyangNeural` (default), `zh-CN-XiaoxiaoNeural` |
 | `--bgm file` `--no-music` `--no-sfx` `--music-db -20` | the bed; default the bundled public-domain guqin piece 《秋风词》 |
 | `--no-vertical` | landscape only |
-| `--title` | hook title when the input is a narration .txt |
+| `--title` | hook title when the input is a narration .txt; defaults to its first line |
 
 ## Style
 

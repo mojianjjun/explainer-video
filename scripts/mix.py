@@ -8,6 +8,7 @@ import numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("mp4"); ap.add_argument("cues"); ap.add_argument("out")
 ap.add_argument("--bgm", help="your own track; default is the bundled 秋风词, public domain (assets/bgm/README.txt)")
+ap.add_argument("--mood", choices=["calm", "warm", "bright", "tense"], help="synthesize a backing track in this mood instead of the bundled one")
 ap.add_argument("--no-music", action="store_true"); ap.add_argument("--no-sfx", action="store_true")
 ap.add_argument("--music-db", type=float, default=-20)
 a = ap.parse_args()
@@ -34,10 +35,14 @@ if not a.no_sfx:
 
 bgm = a.bgm
 if not bgm and not a.no_music:
-    bundled = here.parent / "assets" / "bgm" / "qiufengci.mp3"
-    if bundled.exists():
-        bgm = str(bundled)  # 秋风词, guqin, public domain: see assets/bgm/README.txt
-    # no bundle and no --bgm: the film goes out without music
+    if a.mood:
+        bgm = str(tmp / "bgm.wav")
+        subprocess.run(["python3", str(here / "music.py"), bgm, "--dur", str(dur), "--mood", a.mood], stdin=subprocess.DEVNULL, check=True)
+    else:
+        bundled = here.parent / "assets" / "bgm" / "qiufengci.mp3"
+        if bundled.exists():
+            bgm = str(bundled)  # 秋风词, guqin, public domain: see assets/bgm/README.txt
+    # no bundle, no --bgm, no --mood: the film goes out without music
 
 inputs, n = ["-i", a.mp4], 0
 if bgm:

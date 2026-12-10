@@ -38,6 +38,7 @@ Options:
                    the video is silent with captions.
   --captions       Burn in captions with a voice too.
   --stills         Write one PNG per scene, fully played and captioned, to <name>.stills/, then stop.
+   --clean          With --stills: hide the caption, one image per scene for a picture post.
   --cover          Write <name>.cover.png: scene 1 fully played, no caption, title enlarged. The feed thumbnail.
   --fps <n>        Frames per second (default 30).
   --vertical       Render for phones: a 720×1280 page, 1080×1920 output.
@@ -46,7 +47,7 @@ Options:
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { lines: { type: "boolean" }, voice: { type: "string" }, captions: { type: "boolean" }, stills: { type: "boolean" }, cover: { type: "boolean" }, fps: { type: "string" }, vertical: { type: "boolean" }, cues: { type: "string" }, help: { type: "boolean", short: "h" } },
+    options: { lines: { type: "boolean" }, voice: { type: "string" }, captions: { type: "boolean" }, stills: { type: "boolean" }, clean: { type: "boolean" }, cover: { type: "boolean" }, fps: { type: "string" }, vertical: { type: "boolean" }, cues: { type: "string" }, help: { type: "boolean", short: "h" } },
   });
   if (values.help || !positionals.length) return console.log(USAGE);
   if (positionals.length > 2) throw new Error(`Too many arguments: ${positionals.slice(2).join(" ")}\n\n${USAGE}`);
@@ -65,7 +66,7 @@ async function main() {
     for (const text of new Set(scenes.flatMap((s) => s.lines))) console.log(`${lineId(text)}\t${text}`);
     return;
   }
-  if (values.stills) return await withDeck(input, (deck) => stills(deck, `${stem}.stills`));
+  if (values.stills) return await withDeck(input, (deck) => stills(deck, `${stem}.stills`, values.clean));
   if (values.cover) return await withDeck(input, (deck) => cover(deck, `${stem}.cover.png`));
   if (!existsSync(dirname(out))) throw new Error(`Output folder does not exist: ${dirname(out)}`);
   requireFfmpeg();
@@ -116,7 +117,9 @@ async function withDeck(input, fn) {
 }
 
 // Stills show each scene's last sentence as a caption, so captions can be checked against the layout.
-async function stills({ page, scenes, shot, failed }, dir) {
+// With --clean the caption is hidden instead: one image per scene for a 公众号 / 小红书 picture post.
+async function stills({ page, scenes, shot, failed }, dir, clean = false) {
+  if (clean) await page.addStyleTag({ content: ".ve-caption{display:none!important}" });
   // A fresh, uniquely named folder per run: no stale files, no clash with another run.
   const part = mkdtempSync(`${dir}.partial-`);
   try {

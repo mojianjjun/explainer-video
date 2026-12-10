@@ -1,6 +1,6 @@
 # explainer-video
 
-**A narrated, captioned, animated explainer from one JSON file — or a plain script — with gates that check the result with numbers, and an editable 剪映 draft on request.** 16:9 and 9:16 from one source. 13 scripts, about 2,250 lines, MIT. No server, no API key, no camera footage.
+**A narrated, captioned, animated explainer from one JSON file — or a plain script — with gates that check the result with numbers, and an editable 剪映 draft on request.** 16:9 and 9:16 from one source, plus a picture post. 17 scripts, about 2,400 lines, MIT. No server, no API key, no camera footage.
 
 **一条 JSON（或一段解说词）出一条 60 秒动画讲解片**：虚拟时钟确定性渲染，edge-tts 免费配音，音乐在人声下压低，自动封面，三道用脚本量数字的质量闸门，可选导出剪映草稿精修。
 
@@ -13,6 +13,11 @@ It takes the strongest idea from each open-source video skill it was built from:
 | video-shotcraft | **shot recipe cards**, and the **剪映 draft export** so a human can fine-edit | `references/shots.md`; `scripts/jianying.py` |
 | rea-video | **reading a reference film's rhythm** — cuts, shot lengths, change cadence | `scripts/reference.py` |
 | remotion-captions | caption rules: size, line length, contrast | `deck.css`, `lint` |
+| ViMax · moyin-creator | a long source split into many episodes, produced as a batch that resumes | `scripts/batch.py` |
+| waoowaoo | one source, two forms — the film and the picture post | `--carousel` |
+| Pixelle-Video | music chosen by mood, not by file | `scripts/music.py --mood`, `make.sh --mood` |
+| jellyfish | consistency management — nothing lit that the voice does not name | `lint` |
+| Toonflow | zero decisions: a narration with no title still gets one | `scripts/narrate.py` |
 | lecture-anim | the engine and the gates: lint, pinyin-level **verify**, camera push-in, Douyin safe area, two-pass loudnorm | throughout |
 
 ## Quick start
@@ -68,9 +73,11 @@ scripts/build.py          storyboard → HTML; lint (19 rules + slop tells)
 scripts/render.mjs        HTML → MP4 / stills / cover / lines   (vendor/driver.js = virtual clock)
 scripts/tts.py mix.py     edge-tts; music duck, two-pass loudnorm
 scripts/look.py verify.py shots.py    dead frames; voice vs script; contact sheet
-scripts/narrate.py        plain narration → storyboard
+scripts/narrate.py        plain narration → storyboard (title from the first line)
 scripts/jianying.py       finished run → editable 剪映 draft
 scripts/reference.py      read any film's rhythm; compare two
+scripts/music.py          synthesize a backing track in a mood (calm / warm / bright / tense)
+scripts/batch.py          a folder of storyboards as one series; resumable; report
 scripts/make.sh doctor.sh selftest.py
 assets/deck.css deck.js   the look and the motion (GSAP, vendored)
 assets/examples/          hello.json (minimal), yiwu-jiang-yiwu.json (full)

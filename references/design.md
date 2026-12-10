@@ -55,6 +55,22 @@ rea-video breaks a film into shots and a change timeline. `reference.py` does th
 
 video-shotcraft hands the film to 剪映 as a draft; the idea is right for anyone publishing on Douyin, where 剪映 is the standard editor. `jianying.py` (pyJianYingDraft, MIT) writes the silent render cut at every scene, each narration clip and caption as its own segment on its own track, the music with a fade. The gates have already passed; the draft is for taste.
 
+## A series is a batch
+
+ViMax turns a long novel into many episodes; moyin-creator is "production grade". For a daily series the unit of work is a folder, not a file. `batch.py` runs every storyboard through `make.sh` with shared options, skips the ones whose film already exists (so an interrupted night resumes), and ends with a table and `batch-report.json`: minutes, share of moving frames, longest still, voice lines verified, per film.
+
+## The same source, as a picture post
+
+waoowaoo makes a drama or a comic from one novel. The explainer's second form is the 图文: `--carousel` renders one clean image per scene from the vertical deck (no caption bar) into `film-carousel/01.png …`, ready for a 公众号 or 小红书 post that shares the video's words.
+
+## Music by mood, not by file
+
+Pixelle-Video picks music to fit the text. Shipping an album is not an option at this size, so `music.py` synthesizes a pentatonic bed in one of four moods — calm (low, slow, dark, with echoes, the old `--mellow`), warm (default), bright (an octave up, faster, more overtone), tense (a detuned drone under, denser plucks) — and `--mood` makes `mix.py` use it instead of the bundled guqin. A 365-episode series does not repeat one piece 365 times.
+
+## Consistency
+
+jellyfish's selling point is managing continuity so nothing "穿帮". The explainer's version of a continuity error is lighting a node the voice never names — saying 生气 while the circle reads 怒. `lint` warns for every node in `highlight`, `fill` or `focus` whose label appears in none of the scene's sentences.
+
 ## Plain narration is the same pipeline
 
 A script with blank lines between paragraphs becomes a storyboard (`narrate.py`) and goes through lint, voice, render and the gates like any other. The lint will say the sentences are too long; trim the text, not the rule.

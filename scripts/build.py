@@ -97,6 +97,11 @@ def lint(story, vertical=False):
                 if x not in nodes: err(w, f'd.focus "{x}" is not a node id')
             if "stagger" in d and not (isinstance(d["stagger"], (int, float)) and not isinstance(d["stagger"], bool) and d["stagger"] >= 0):
                 err(w, "d.stagger must be a non-negative number of seconds")
+            # Consistency (jellyfish's point): a node lit in this scene should be named in this scene.
+            said = "".join(texts)
+            labels = {n["id"]: n.get("label", "") for n in story.get("nodes", [])}
+            for x in {x for key in ("highlight", "fill") for h in d.get(key) or [] for x in h.get("nodes") or []} | set(d.get("focus") or []):
+                if labels.get(x) and labels[x] not in said: warn(w, f'lights node "{x}" ({labels[x]}) but no sentence in this scene says {labels[x]}; the eye goes where the voice is not')
         elif kind is not None:
             err(w, f'unknown kind {kind!r}: diagram, table, custom, or leave it out')
         for b in sc.get("panel") or []:
