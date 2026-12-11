@@ -37,12 +37,14 @@ export_draft() {   # $1 = raw mp4, $2 = draft name; the films are done by now, s
 python3 "$S/build.py" "$story" --lint --vertical $big   # errors stop here; warnings are printed and the film goes on
 python3 "$S/build.py" "$story" "$name.src.html" $big --pronounce "$name.pronounce.json" --voices "$name.voices.json"
 node "$S/vendor/render.mjs" "$name.src.html" --stills 2>&1 >/dev/null | grep -E 'WARN|lint' || true   # layout gate: opaque boxes must not overlap (see the stills)
+[ -n "${EV_VLM_API_KEY:-}" ] && python3 "$S/review.py" "$name.src.stills" || echo "note  review skipped: no EV_VLM_* — look at $name.src.stills yourself"
 node "$S/vendor/render.mjs" "$name.src.html" --cover >/dev/null && mv "$name.src.cover.png" "$name-cover.png"   # feed thumbnail: scene 1, big title, no caption
 node "$S/vendor/render.mjs" "$name.src.html" --lines > "$name.lines.tsv"
 python3 "$S/tts.py" "$name.lines.tsv" "$name.clips" --voice "$voice" --pronounce "$name.pronounce.json" --voices "$name.voices.json"
 if [ "$vertical" = 1 ]; then   # the vertical deck shares the clips, so it is built once the voice exists, then both films render at once
   python3 "$S/build.py" "$story" "$name.v.src.html" --vertical $douyin $big
   node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --stills 2>&1 >/dev/null | grep -E 'WARN|lint' | sed 's/^/vertical /' || true
+  [ -n "${EV_VLM_API_KEY:-}" ] && python3 "$S/review.py" "$name.v.src.stills" | sed 's/^/vertical /' || true
   node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --cover >/dev/null && mv "$name.v.src.cover.png" "$name-vertical-cover.png"
 fi
 finish_film() {   # $1 raw, $2 final, $3 sheet, rest: shots.py options — render output is already there; mix, sheet, dead-frame gate
@@ -72,5 +74,6 @@ if [ "$vertical" = 1 ] && [ -n "$carousel" ]; then   # one clean image per scene
 fi
 python3 "$S/publish.py" "$story" "$name.publish.txt"   # title, topics, and the AI-content declaration reminder
 [ -n "$jianying" ] && { export_draft "$name.raw.mp4" "$name"; [ "$vertical" = 1 ] && export_draft "$name.v.raw.mp4" "$name-vertical"; true; }
+python3 "$S/manifest.py" "$story" "$name.manifest.json" --voice "$voice" --douyin="${douyin:-}" --big-captions="${big:-}" --carousel="${carousel:-}" --watermark="${watermark:-}" --bgm="${bgm:-}" --mood="${mood:-}" --jianying="${jianying:-}" --vertical="$vertical" --extra="${extra[*]-}"   # the decisions behind this film, for a rerun or an audit
 rm -f "$name.raw.mp4" "$name.v.raw.mp4"
 if [ "$vertical" = 1 ]; then echo "done: $outdir/$name.mp4 and $name-vertical.mp4"; else echo "done: $outdir/$name.mp4"; fi

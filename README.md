@@ -84,6 +84,7 @@ verify.py: 0 of 7 lines below 75%       配音和原稿逐音节对上；有疑�
 | waoowaoo | 一源双形态——片子和图文 | `--carousel` |
 | Pixelle-Video | 配乐按情绪选，不按文件 | `scripts/music.py --mood`、`make.sh --mood` |
 | jellyfish | 一致性管理——不点亮声音没提到的东西 | `lint` |
+| bilibili/carocut | 配音前的**脚本润色（去 AI 味）**、渲染后的 **Reviewer 看预览图**、progress.yaml 里的**决策记录** | scripts/say.py；scripts/review.py；scripts/manifest.py |
 | huobao-drama | **`@角色` 引用**（提到即点亮）、**提取器去重**成别名、跨集共用的**角色表**、**历史快照**、SRT 导出 | `build.py` 里的 `@名`；`aliases`；`cast.json`；`story.py` + `references/extract.md`；`out/<name>.history/`；`srt.py` |
 | Toonflow | 零决定：没标题的解说词也有标题 | `scripts/narrate.py` |
 | lecture-anim | 引擎和闸门：lint、拼音级 **verify**、镜头推近、抖音安全区、两遍响度 | 贯穿全部 |
@@ -143,7 +144,10 @@ scripts/story.py          graph.json + claims.json → 分镜骨架（自带 lin
 scripts/jianying.py       成品 → 可编辑的剪映草稿
 scripts/srt.py            时间点 → .srt
 scripts/publish.py        标题、话题、AI 内容声明提醒 → .publish.txt
+scripts/say.py            解说词打成口播稿，标 AI 味的固定痕迹和节奏
+scripts/review.py         看图模型逐帧审静帧（遮挡、压图、拥挤、折行孤字）
 scripts/snapshot.py       分镜历史：内容一变就存一份
+scripts/manifest.py       一条片的决策清单：分镜哈希、参数、时间、产物
 scripts/reference.py      read any film's rhythm; compare two
 scripts/music.py          按情绪合成配乐（calm / warm / bright / tense）——兜底用
 scripts/bgm_pick.py        真曲候选客观初筛：频谱重心、低频占比、密度、响度

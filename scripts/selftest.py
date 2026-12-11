@@ -207,6 +207,36 @@ class Scripts(unittest.TestCase):
             self.assertTrue(st["scenes"][-1]["panel"][-1]["text"].endswith("下一节：第二节 阴阳"))   # the close says what is next
             self.assertEqual(st["cast"], "../cast.json"); self.assertEqual(st["episode"], 1)
 
+    def test_say_flags_ai_tells_and_rhythm(self):
+        import subprocess, sys, tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "s.json")
+            open(p, "w", encoding="utf-8").write(json.dumps({"title": "t", "scenes": [{"title": "甲", "say": ["值得注意的是，AI 不仅改变了开发，而且改变了测试", "然而真正的变革不仅仅是工具", "此外，它至关重要——深刻影响着团队"]}]}, ensure_ascii=False))
+            r = subprocess.run([sys.executable, str(HERE / "say.py"), p], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 1)                                                     # something to look at
+            for tell in ("值得注意的是", "然而", "不仅仅是", "此外", "至关重要", "——", "真正的"):
+                self.assertIn(tell, r.stdout)
+            # rhythm is a separate case: three sentences of near-equal length
+            rp = os.path.join(tmp, "r.json")
+            open(rp, "w", encoding="utf-8").write(json.dumps({"title": "t", "scenes": [{"title": "丙", "say": ["这是一句十个字啊", "这也是十个字的了", "那还是十个字的呢"]}]}, ensure_ascii=False))
+            r3 = subprocess.run([sys.executable, str(HERE / "say.py"), rp], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+            self.assertIn("数拍子", r3.stdout)
+            clean = os.path.join(tmp, "c.json")
+            open(clean, "w", encoding="utf-8").write(json.dumps({"title": "t", "scenes": [{"title": "乙", "say": ["怒伤肝", "悲能克制它，这是《素问》的原话", "所以生气的时候想一件难过的事"]}]}, ensure_ascii=False))
+            r2 = subprocess.run([sys.executable, str(HERE / "say.py"), clean], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r2.returncode, 0, r2.stdout)                                         # a clean script stays quiet
+
+    def test_manifest_records_decisions_and_story_hash(self):
+        import subprocess, sys, tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = os.path.join(tmp, "s.json"); open(sp, "w", encoding="utf-8").write(json.dumps({"title": "甲", "scenes": []}))
+            mp = os.path.join(tmp, "film.manifest.json")
+            subprocess.run([sys.executable, str(HERE / "manifest.py"), sp, mp, "--voice", "zh-CN-XiaoxiaoNeural", "--douyin=--douyin", "--vertical", "1"], stdin=subprocess.DEVNULL, capture_output=True)
+            m = json.load(open(mp, encoding="utf-8"))
+            self.assertEqual(m["decisions"]["voice"], "zh-CN-XiaoxiaoNeural"); self.assertEqual(m["decisions"]["douyin"], "--douyin")
+            self.assertEqual(m["decisions"]["bgm"], "")                                               # an empty option is recorded as empty, not dropped
+            self.assertEqual(m["story"]["title"], "甲"); self.assertEqual(len(m["story"]["sha256_12"]), 12)
+
 
 if __name__ == "__main__":
     unittest.main()

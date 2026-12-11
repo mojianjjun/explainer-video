@@ -46,6 +46,25 @@ python3 scripts/batch.py 输出目录/ --douyin --carousel --watermark "@账号"
 - **出处统一**：`graph.json` 的 `source` 写到篇名；引文在 `claims` 里用 `"voice": "quote"` 标出来，成片里第二声部读，片尾列出处。
 - **承接**：钩子一句可以提上一集（"上一节说阴阳，这一节说……"），结尾由 `story.py` 自动写下一节。不要每集都"大家好"，系列看到第 30 集的人不需要。
 
+## 一集一个 subagent
+
+267 集的上下文塞不进一个会话。做法是每集起一个子代理，给它三样东西：这一集的 `text.txt`、`extract.md`、`cast.json`；它交回 `graph.json` 和 `claims.json` 就退出。主会话只跑 `book.py next`、`story.py`、`batch.py`。写图是最耗上下文的一步（要读完一两千字原文），隔离在子代理里，主会话的上下文留给调度。
+
+## 一集走过的八步
+
+对照 CaroCut 的八步流程，这里的每一步落在哪：
+
+| 步 | 做什么 | 这里的工具 |
+|---|---|---|
+| 1 素材分析 | 这一节讲的是哪个道理，节点和关系是什么 | agent 读 `text.txt`，写 `graph.json`（`extract.md`） |
+| 2 策划 | 钩子、认位置、哪几个推近、出处 | agent 写 `claims.json`；`story.py --episode` 排成骨架 |
+| 3 脚本润色 | 念一遍，去 AI 味 | `say.py` |
+| 4 视觉素材 | 节点颜色、边标签、经文卡、外部插画 | 分镜字段；`custom` 场景 |
+| 5 音频素材 | 音色、第二声部、语速、配乐 | `tts.py`、`bgm_pick.py`、`music.py` 兜底 |
+| 6 资产管道 | 分镜 → deck | `build.py`（含 lint、`@` 引用、cast 合并） |
+| 7 组件实现 | 静帧、封面、渲染 | `render.mjs --stills / --cover`、版式闸门 |
+| 8 预览审查 | 看图、听音、量死帧 | `review.py`（看图模型）、`look.py`、`verify.py` |
+
 ## 归属与版权（写图前必读）
 
 一本注解本里有两种东西：**原文**和**讲者的解释**。

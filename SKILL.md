@@ -66,6 +66,12 @@ python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.t
 - `look.py film.mp4` → 在动的帧的比例、最长静止段。超过 2 秒不过；给持镜的那句话找点事做。
 - `verify.py lines.tsv film.mp4` → 列出音节和原稿不一致的句子；有疑问的音频会抄到 `check/`，只听那些。
 
+## 写完先念一遍，渲完先看一眼
+
+- `python3 scripts/say.py story.json`——把解说词按顺序打成一篇口播稿，**大声念一遍再配音**。它会标出 AI 味的固定痕迹（"不仅…而且""值得注意的是""此外"、破折号、首先其次最后）、连续三句一个长度、相邻两句同一个开头。只标固定短语，不打分；改法由你定。
+- 渲完看静帧：设了 `EV_VLM_BASE_URL / EV_VLM_API_KEY / EV_VLM_MODEL`（OpenAI 兼容的看图接口，z.ai 的 glm-5.3-flash 可用）时 `review.py` 让模型逐帧审——**字幕盖住文字、文字压图、右栏挤成孤字、字幕折行剩一个字**，这些脚本闸门看不见的它看得见。make.sh 自动跑，只报告不拦。没设就自己看 `*.src.stills/`。
+- 每条片带一份 `film.manifest.json`：用的哪份分镜（哈希）、什么参数、什么时候做的、有哪些产物——重跑可复现，出问题能追溯。
+
 ## 闸门（make.sh 自动跑）
 
 | 闸门 | 抓什么 |
@@ -74,6 +80,7 @@ python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.t
 | 版式检查（`render.mjs --stills`，make.sh 跑） | 不透明元素的重叠——标题压节点、右栏压字幕；看静帧 |
 | `look.py` | 在动的帧比例、最长静止（超过 2 秒不过）、切点数 |
 | `verify.py` | 把成品转写回来，**按音节**和原稿比；有问题的句子把自己的音频抄到 `check/` |
+| `review.py`（设了看图接口才有） | 看图模型审每帧静帧：遮挡、压图、拥挤、字幕折行孤字。只报告 |
 
 ## 剪映导出
 
