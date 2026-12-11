@@ -39,6 +39,7 @@ Options:
   --captions       Burn in captions with a voice too.
   --stills         Write one PNG per scene, fully played and captioned, to <name>.stills/, then stop.
    --clean          With --stills: hide the caption, one image per scene for a picture post.
+   --watermark <t>  With --stills: an account name in the corner of every image.
   --cover          Write <name>.cover.png: scene 1 fully played, no caption, title enlarged. The feed thumbnail.
   --fps <n>        Frames per second (default 30).
   --vertical       Render for phones: a 720×1280 page, 1080×1920 output.
@@ -47,7 +48,7 @@ Options:
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { lines: { type: "boolean" }, voice: { type: "string" }, captions: { type: "boolean" }, stills: { type: "boolean" }, clean: { type: "boolean" }, cover: { type: "boolean" }, fps: { type: "string" }, vertical: { type: "boolean" }, cues: { type: "string" }, help: { type: "boolean", short: "h" } },
+    options: { lines: { type: "boolean" }, voice: { type: "string" }, watermark: { type: "string" }, captions: { type: "boolean" }, stills: { type: "boolean" }, clean: { type: "boolean" }, cover: { type: "boolean" }, fps: { type: "string" }, vertical: { type: "boolean" }, cues: { type: "string" }, help: { type: "boolean", short: "h" } },
   });
   if (values.help || !positionals.length) return console.log(USAGE);
   if (positionals.length > 2) throw new Error(`Too many arguments: ${positionals.slice(2).join(" ")}\n\n${USAGE}`);
@@ -66,7 +67,7 @@ async function main() {
     for (const text of new Set(scenes.flatMap((s) => s.lines))) console.log(`${lineId(text)}\t${text}`);
     return;
   }
-  if (values.stills) return await withDeck(input, (deck) => stills(deck, `${stem}.stills`, values.clean));
+  if (values.stills) return await withDeck(input, (deck) => stills(deck, `${stem}.stills`, values.clean, values.watermark));
   if (values.cover) return await withDeck(input, (deck) => cover(deck, `${stem}.cover.png`));
   if (!existsSync(dirname(out))) throw new Error(`Output folder does not exist: ${dirname(out)}`);
   requireFfmpeg();
@@ -120,8 +121,9 @@ async function withDeck(input, fn) {
 // With --clean the caption is hidden instead: one image per scene for a 公众号 / 小红书 picture post.
 // Either way, before each shot the opaque elements' boxes are compared: text over text, a panel over the figure,
 // the title over a node — the class of bug that only a human looking at stills used to catch.
-async function stills({ page, scenes, shot, failed }, dir, clean = false) {
+async function stills({ page, scenes, shot, failed }, dir, clean = false, watermark = "") {
   if (clean) await page.addStyleTag({ content: ".ve-caption{display:none!important}" });
+  if (watermark) await page.evaluate((wm) => { const el = Object.assign(document.createElement("p"), { className: "ve-wm", textContent: wm }); el.style.cssText = "position:fixed;right:28px;bottom:28px;margin:0;font:500 18px/1 var(--sans);color:var(--dim);letter-spacing:.08em;z-index:2147483646"; document.body.appendChild(el); }, watermark);
   // A fresh, uniquely named folder per run: no stale files, no clash with another run.
   const part = mkdtempSync(`${dir}.partial-`);
   const layout = [];
@@ -209,10 +211,12 @@ async function cover({ page, scenes, shot, failed }, out) {
 async function render({ page, scenes, shot, failed }, { out, fps, voice, captions, cuesOut }) {
   const clips = voice ? loadVoice(voice, scenes.flatMap((s) => s.lines)) : null;
   // Scene start, then each line in turn; a line's beat starts when its clip starts.
+  // A scene that pushes the camera in (d.focus) is marked on its cue: mix.py lays a soft whoosh under the move.
+  const focus = await page.evaluate(() => window.__STORY__.scenes.map((s) => !!(s.d && s.d.focus && s.d.focus.length)));
   const cues = [], track = [];
   let t = 0;
   for (const [i, s] of scenes.entries()) {
-    cues.push({ t, scene: i, beat: 0, text: "" });
+    cues.push({ t, scene: i, beat: 0, text: "", ...(focus[i] ? { focus: true } : {}) });
     let at = t + LEAD;
     for (const [j, text] of s.lines.entries()) {
       cues.push({ t: at, scene: i, beat: j + 1, text });
@@ -221,8 +225,8 @@ async function render({ page, scenes, shot, failed }, { out, fps, voice, caption
     }
     t = (s.lines.length ? at - GAP + TAIL : t + BARE) + s.hold;
   }
-  // The mix step (music, sound effects) reads these: when each scene and sentence starts.
-  if (cuesOut) writeFileSync(cuesOut, JSON.stringify(cues.map(({ t, scene, beat }) => ({ t: +t.toFixed(3), scene, beat }))));
+  // The mix step (music, sound effects) reads these: when each scene and sentence starts, and where the camera moves.
+  if (cuesOut) writeFileSync(cuesOut, JSON.stringify(cues.map(({ t, scene, beat, focus }) => ({ t: +t.toFixed(3), scene, beat, ...(focus ? { focus } : {}) }))));
 
   // One fresh folder beside the output holds the voice track and the partial MP4. The MP4 is renamed
   // into place on success, so a failed render keeps the last good one and two renders never share files.

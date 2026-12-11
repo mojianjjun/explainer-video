@@ -30,6 +30,16 @@ if not a.no_sfx:
         else:
             w = (np.sin(2 * np.pi * 1174.66 * x) + 0.4 * np.sin(2 * np.pi * 1760 * x)) * np.exp(-x * 34) * 0.22
         i0 = int(t0 * sr); sfx[i0:i0 + len(w)] += w[: max(0, len(sfx) - i0)]
+    # A camera push-in (d.focus) gets a soft whoosh: noise through a low-pass whose cut-off sweeps down, 0.55 s.
+    rng = np.random.default_rng(7)
+    for c in cues:
+        if not c.get("focus"): continue
+        x = np.arange(int(0.55 * sr)) / sr
+        noise = rng.standard_normal(len(x)); cut = 3000 * np.exp(-x * 5.5) + 300
+        alpha = 1 - np.exp(-2 * np.pi * cut / sr); y = np.empty_like(noise); acc = 0.0
+        for i in range(len(x)): acc += alpha[i] * (noise[i] - acc); y[i] = acc
+        y *= np.sin(np.pi * x / x[-1]) ** 1.5 * 0.12
+        i0 = int(c["t"] * sr); sfx[i0:i0 + len(y)] += y[: max(0, len(sfx) - i0)]
     with wave.open(str(tmp / "sfx.wav"), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((np.clip(sfx, -1, 1) * 32767).astype("<i2").tobytes())
 
@@ -60,12 +70,15 @@ chain += f";{out}alimiter=limit=0.6[a]"   # tame the bell/SFX peaks so loudnorm'
 # reference; speech plus a closing bell has a ~15 LU crest factor, so linear gain stops at the true-peak
 # ceiling and the film lands around -16.5 LUFS. One-pass loudnorm undershoots further (-17.6).
 mixwav = tmp / "mix.wav"
-subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", chain, "-map", "[a]", "-c:a", "pcm_s16le", str(mixwav)], stdin=subprocess.DEVNULL, check=True)
+def ff(*args):   # run ffmpeg; on failure show its own message instead of a bare traceback
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *args, ], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode: raise SystemExit(f"ffmpeg failed: {r.stderr.strip()[-600:]}")
+ff(*inputs, "-filter_complex", chain, "-map", "[a]", "-c:a", "pcm_s16le", str(mixwav))
 p = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-i", str(mixwav), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", check=True)
 m = json.loads(p.stderr[p.stderr.rfind("{"):p.stderr.rfind("}") + 1])
 af = f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.mp4, "-i", str(mixwav), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", af,
                 "-c:a", "aac", "-b:a", "192k", "-shortest", a.out], stdin=subprocess.DEVNULL, check=True)
 mus = "off" if a.no_music else "on"
-sfx = "off" if a.no_sfx else f"{len(starts)} ticks"
+sfx = "off" if a.no_sfx else f"{len(starts)} ticks" + (f", {sum(1 for c in cues if c.get('focus'))} whooshes" if any(c.get("focus") for c in cues) else "")
 print(f"wrote {a.out} ({dur:.0f}s, music {mus}, sound effects {sfx}, {float(m['input_i']):.1f} → -14 LUFS)")

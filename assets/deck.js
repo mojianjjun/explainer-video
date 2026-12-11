@@ -55,6 +55,7 @@ function build(cfg) {
   }
   for (const n of cfg.nodes) {
     const g = mk('g', {}, 'n');
+    if (n.color) g.style.setProperty('--accent', n.color);   // a node may carry its own colour (五行: 木青 火赤 土黄 金白 水黑); highlight and fill follow it
     const halo = mk2(g, 'circle', { cx: n.x, cy: n.y, r: R + 2 }, 'halo');
     mk2(g, 'circle', { cx: n.x, cy: n.y, r: R }, '');
     mk2(g, 'text', { x: n.x, y: n.y + (n.sub ? 9 : 12) }, 'l1').textContent = n.label;

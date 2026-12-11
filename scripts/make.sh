@@ -4,15 +4,16 @@
 #   make.sh story.json outdir [--name film] [--voice zh-CN-YunyangNeural] [--douyin] [--big-captions] [--jianying]
 #                         [--bgm file] [--no-vertical] [--no-music] [--no-sfx] [--music-db -20]
 #   --jianying also writes an editable 剪映 draft (picture cut per scene, one voice clip and caption per line, music)
+#   --watermark 文字   puts the account name in the corner of --carousel images (小红书 / 公众号)
 set -euo pipefail
 S="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 story="$(readlink -f "$1")"; outdir="$2"; shift 2
-name="film"; name_title=""; voice="zh-CN-YunyangNeural"; bgm=""; mood=""; vertical=1; douyin=""; big=""; jianying=""; carousel=""; extra=()
+name="film"; name_title=""; voice="zh-CN-YunyangNeural"; bgm=""; mood=""; vertical=1; douyin=""; big=""; jianying=""; carousel=""; watermark=""; extra=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) name="$2"; shift 2;; --title) name_title="$2"; shift 2;; --voice) voice="$2"; shift 2;; --bgm) bgm="$2"; shift 2;;
     --mood) mood="$2"; shift 2;; --no-vertical) vertical=0; shift;; --douyin) douyin="--douyin"; shift;; --big-captions) big="--big-captions"; shift;;
-    --jianying) jianying=1; shift;; --carousel) carousel=1; shift;;
+    --jianying) jianying=1; shift;; --carousel) carousel=1; shift;; --watermark) watermark="$2"; shift 2;;
     --no-music|--no-sfx) extra+=("$1"); shift;;
     --music-db) extra+=("$1" "$2"); shift 2;;
     *) echo "unknown option $1" >&2; exit 2;;
@@ -34,11 +35,11 @@ export_draft() {   # $1 = raw mp4, $2 = draft name; the films are done by now, s
   else echo "note  剪映 draft skipped: pip install pyJianYingDraft"; fi
 }
 python3 "$S/build.py" "$story" --lint --vertical $big   # errors stop here; warnings are printed and the film goes on
-python3 "$S/build.py" "$story" "$name.src.html" $big
+python3 "$S/build.py" "$story" "$name.src.html" $big --pronounce "$name.pronounce.json" --voices "$name.voices.json"
 node "$S/vendor/render.mjs" "$name.src.html" --stills 2>&1 >/dev/null | grep -E 'WARN|lint' || true   # layout gate: opaque boxes must not overlap (see the stills)
 node "$S/vendor/render.mjs" "$name.src.html" --cover >/dev/null && mv "$name.src.cover.png" "$name-cover.png"   # feed thumbnail: scene 1, big title, no caption
 node "$S/vendor/render.mjs" "$name.src.html" --lines > "$name.lines.tsv"
-python3 "$S/tts.py" "$name.lines.tsv" "$name.clips" --voice "$voice"
+python3 "$S/tts.py" "$name.lines.tsv" "$name.clips" --voice "$voice" --pronounce "$name.pronounce.json" --voices "$name.voices.json"
 if [ "$vertical" = 1 ]; then   # the vertical deck shares the clips, so it is built once the voice exists, then both films render at once
   python3 "$S/build.py" "$story" "$name.v.src.html" --vertical $douyin $big
   node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --stills 2>&1 >/dev/null | grep -E 'WARN|lint' | sed 's/^/vertical /' || true
@@ -64,7 +65,7 @@ if python3 -c "import faster_whisper, pypinyin" 2>/dev/null; then
   python3 "$S/verify.py" "$name.lines.tsv" "$name.mp4" --clips "$name.clips"   # transcribe the mix back; a flagged line's clip lands in check/
 else echo "note  verify skipped: pip install faster-whisper pypinyin"; fi
 if [ "$vertical" = 1 ] && [ -n "$carousel" ]; then   # one clean image per scene from the vertical deck: a 公众号 / 小红书 picture post
-  node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --stills --clean >/dev/null
+  node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --stills --clean ${watermark:+--watermark "$watermark"} >/dev/null
   mkdir -p "$name-carousel"; k=0
   for f in "$name.v.src.stills"/scene-*.png; do k=$((k+1)); cp "$f" "$name-carousel/$(printf '%02d' $k).png"; done
   rm -rf "$name.v.src.stills"; echo "carousel: $k images in $name-carousel/"

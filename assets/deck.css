@@ -64,7 +64,7 @@ h2{position:relative;margin:0;font:700 44px/1.2 var(--serif);letter-spacing:.02e
 .n .l1{font-size:32px}
 .n .l2{font-size:20px;font-family:var(--sans);font-weight:500;fill:var(--dim)}
 .n.hl .l2{fill:var(--accent)}
-.n{transition:opacity .4s}
+.n{transition:opacity .4s;--accent-dim:color-mix(in srgb,var(--accent) 14%,var(--paper))}
 .n.off{opacity:0}
 .n.ghost{opacity:.24}
 .n.ghost text{fill:var(--ink)}

@@ -173,6 +173,25 @@ class Scripts(unittest.TestCase):
             self.assertEqual(len(st["scenes"]), 2)
             self.assertEqual(errors(st), [])
 
+    def test_low_contrast_palette_warns(self):
+        st = story(scene(), scene(), bg="#F4EFE4", ink="#D9D0BF")                   # ink the colour of the paper
+        self.assertTrue(any("contrast" in m for m in msgs(st)))
+        st = story(scene(), scene(), bg="#F4EFE4", ink="#2B2622")
+        self.assertFalse(any("contrast" in m for m in msgs(st)))
+
+    def test_voices_export_follows_scene_and_sentence(self):
+        import subprocess, sys, tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = os.path.join(tmp, "s.json"); vp = os.path.join(tmp, "v.json")
+            st = story({"title": "甲", "say": ["第一句话十个字啊", {"text": "第二句话换个人念", "voice": "quote"}], "rate": "+6%"},
+                       {"title": "乙", "say": ["第三句话默认念法"]}, voices={"quote": {"voice": "zh-CN-YunjianNeural", "rate": "-8%"}})
+            open(sp, "w", encoding="utf-8").write(json.dumps(st, ensure_ascii=False))
+            subprocess.run([sys.executable, str(HERE / "build.py"), sp, os.path.join(tmp, "o.html"), "--voices", vp], stdin=subprocess.DEVNULL, capture_output=True)
+            v = json.load(open(vp, encoding="utf-8"))
+            self.assertEqual(v["第一句话十个字啊"], {"rate": "+6%"})                        # the scene's pace
+            self.assertEqual(v["第二句话换个人念"], {"rate": "-8%", "voice": "zh-CN-YunjianNeural"})   # the named voice carries its own pace
+            self.assertNotIn("第三句话默认念法", v)                                           # nothing special, nothing written
+
 
 if __name__ == "__main__":
     unittest.main()

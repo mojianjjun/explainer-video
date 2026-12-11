@@ -172,6 +172,18 @@ def lint(story, vertical=False):
             if re.search(r"\d", t): warn(w, f"digits in a sentence: the voice may read them as a year or a decimal; write them out: {t}")
     if 60 <= total <= 100 or len(scenes) == 0: pass
     else: warn("story", f"runs about {total:.0f} s by estimate; the rule is 60 to 100 s")
+    # A palette override must stay readable: WCAG contrast between ink and paper, accent and paper.
+    def lum(h):
+        h = h.lstrip("#"); r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    def ratio(a, b):
+        la, lb = sorted((lum(a), lum(b)), reverse=True); return (la + 0.05) / (lb + 0.05)
+    bg = story.get("bg", "#F4EFE4")
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", bg):
+        for key, floor in (("ink", 4.5), ("accent", 3.0)):
+            c = story.get(key)
+            if c and re.fullmatch(r"#[0-9a-fA-F]{6}", c) and ratio(c, bg) < floor: warn("story", f"{key} {c} on bg {bg} has contrast {ratio(c, bg):.1f}:1, under WCAG {floor}:1 — text in that colour is hard to read")
     # Slop tells, from motionmaxxing's page-chrome lint (G5), read for explainers.
     kicked = [sc for sc in scenes if isinstance(sc, dict) and sc.get("kicker")]
     if len(scenes) >= 4 and (story.get("kicker") or len(kicked) == len(scenes)): warn("story", "a kicker on every scene is a label in a corner, the first slop tell — keep it for chapter changes only")
@@ -213,6 +225,34 @@ def main():
     if not isinstance(story, dict): raise SystemExit(f"{args[0]} must be a JSON object with a scenes list")
     story = resolve(story, args[0])
     for name in sorted(set(story.get("_unresolved") or [])): print(f"WARN  story: @{name} matches no node label or alias", file=sys.stderr)
+    # Side files for tts.py: a pronunciation dictionary (a misread 多音字 gets a same-sound stand-in for the
+    # voice alone; the caption keeps the real characters) and per-sentence voice / rate / pitch.
+    for flag, default in (("--pronounce", SKILL / "assets" / "pronounce.json"), ("--voices", None)):
+        if flag in sys.argv:
+            out = pathlib.Path(sys.argv[sys.argv.index(flag) + 1])
+            if flag == "--pronounce":
+                data = json.loads(default.read_text(encoding="utf-8")) if default.exists() else {}
+                data.update(story.get("pronounce") or {})
+            else:
+                named = story.get("voices") or {}; data = {}
+                for sc in story["scenes"]:
+                    say = sc.get("say") if isinstance(sc.get("say"), list) else [sc.get("say")]
+                    for s in say:
+                        t = s.get("text") if isinstance(s, dict) else s
+                        if not isinstance(t, str): continue
+                        p = {}
+                        if sc.get("rate"): p["rate"] = sc["rate"]
+                        if sc.get("pitch"): p["pitch"] = sc["pitch"]
+                        if isinstance(s, dict):   # a sentence may switch voice ("voice": "quote" or a full name) or pace; a named voice's own pace beats the scene's, an explicit sentence pace beats both
+                            if s.get("voice"):
+                                v = s["voice"]; prof = named.get(v) if isinstance(named.get(v), dict) else {}
+                                p["voice"] = prof.get("voice", v)   # a named profile's voice, or the raw name
+                                for k in ("rate", "pitch"):
+                                    if prof.get(k): p[k] = prof[k]
+                            for k in ("rate", "pitch"):
+                                if s.get(k): p[k] = s[k]
+                        if p: data[t] = p
+            out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     problems = lint(story, vertical)
     for lvl, where, msg in problems: print(f"{lvl} {where}: {msg}", file=sys.stderr)
     errs = sum(p[0] == "ERROR" for p in problems)

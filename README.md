@@ -135,7 +135,7 @@ frames that move %                    71                     31
 SKILL.md                  agent 读的入口
 scripts/build.py          分镜 → HTML；lint（19 条规则 + 垃圾片特征 + 一致性）
 scripts/render.mjs        HTML → MP4 / 静帧 / 封面 / 台词行（vendor/driver.js = 虚拟时钟）
-scripts/tts.py mix.py     edge-tts 配音；音乐压低、两遍响度
+scripts/tts.py mix.py     edge-tts 配音（逐句归一、多音字、第二声部）；音乐压低、推近音效、两遍响度
 scripts/look.py verify.py shots.py    死帧；配音对原稿；联系表
 scripts/narrate.py        纯解说词 → 分镜（标题取第一句）
 scripts/story.py          graph.json + claims.json → 分镜骨架（自带 lint）
@@ -144,11 +144,13 @@ scripts/srt.py            时间点 → .srt
 scripts/publish.py        标题、话题、AI 内容声明提醒 → .publish.txt
 scripts/snapshot.py       分镜历史：内容一变就存一份
 scripts/reference.py      read any film's rhythm; compare two
-scripts/music.py          按情绪合成配乐（calm / warm / bright / tense）
+scripts/music.py          按情绪合成配乐（calm / warm / bright / tense）——兜底用
+scripts/bgm_pick.py        真曲候选客观初筛：频谱重心、低频占比、密度、响度
 scripts/batch.py          一个文件夹当一个系列；可续跑；出报告
 scripts/make.sh doctor.sh selftest.py test-layout.sh   一条命令 / 环境检查 / 单测 / 版式闸门测试
 assets/deck.css deck.js   外观和动效（GSAP，随包）
-assets/examples/          hello.json（最小）、yiwu-jiang-yiwu.json（完整）、broken/（版式闸门的坏夹具）
+assets/examples/          hello.json（最小）、yiwu-jiang-yiwu.json（完整：五色、边标、第二声部）、broken/（版式闸门的坏夹具）
+assets/pronounce.json    中医常见多音字的同音替身，可按分镜追加
 references/               shots.md（12 个配方）、extract.md、storyboard.md、checklist.md、design.md
 ```
 

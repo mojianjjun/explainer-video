@@ -2,27 +2,29 @@
   "title": "一物降一物",
   "kicker": "黄帝内经 · 素问",
   "cta": "关注我，每天一则《黄帝内经》",
+  "voices": { "quote": { "voice": "zh-CN-YunjianNeural", "rate": "-8%" }, "hook": { "rate": "+6%" } },
   "publish": { "tags": ["#黄帝内经", "#中医养生", "#情志"], "note": "怒喜思悲恐，一物降一物；过则伤，用对了就能平。" },
   "width": 640,
   "height": 640,
   "nodes": [
-    { "id": "huo", "x": 320,   "y": 131,   "label": "喜", "aliases": ["高兴", "得意"],"sub": "心·火" },
-    { "id": "tu",  "x": 516.8, "y": 274,   "label": "思", "aliases": ["思虑", "想"], "sub": "脾·土" },
-    { "id": "jin", "x": 441.7, "y": 505.5, "label": "悲", "aliases": ["悲伤", "难过", "伤心"], "sub": "肺·金" },
-    { "id": "shui","x": 198.3, "y": 505.5, "label": "恐", "aliases": ["害怕", "恐惧"], "sub": "肾·水" },
-    { "id": "mu",  "x": 123.2, "y": 274,   "label": "怒", "aliases": ["愤怒", "生气", "发火"], "sub": "肝·木" }
+    { "id": "huo", "x": 320,   "y": 131,   "label": "喜", "aliases": ["高兴", "得意"], "sub": "心·火", "color": "#B5382A" },
+    { "id": "tu",  "x": 516.8, "y": 274,   "label": "思", "aliases": ["思虑", "想"], "sub": "脾·土", "color": "#B07D2A" },
+    { "id": "jin", "x": 441.7, "y": 505.5, "label": "悲", "aliases": ["悲伤", "难过", "伤心"], "sub": "肺·金", "color": "#6E7B8B" },
+    { "id": "shui","x": 198.3, "y": 505.5, "label": "恐", "aliases": ["害怕", "恐惧"], "sub": "肾·水", "color": "#2F4858" },
+    { "id": "mu",  "x": 123.2, "y": 274,   "label": "怒", "aliases": ["愤怒", "生气", "发火"], "sub": "肝·木", "color": "#3B6E4F" }
   ],
   "edges": [
-    { "id": "k_mu_tu",   "from": "mu",   "to": "tu",   "kind": "thin" },
-    { "id": "k_tu_shui",  "from": "tu",   "to": "shui", "kind": "thin", "curve": 60 },
-    { "id": "k_shui_huo", "from": "shui", "to": "huo",  "kind": "thin" },
-    { "id": "k_huo_jin",  "from": "huo",  "to": "jin",  "kind": "thin" },
-    { "id": "k_jin_mu",   "from": "jin",  "to": "mu",   "kind": "thin", "curve": -60 }
+    { "id": "k_mu_tu",   "from": "mu",   "to": "tu",   "kind": "thin", "label": "克" },
+    { "id": "k_tu_shui",  "from": "tu",   "to": "shui", "kind": "thin", "curve": 60, "label": "克" },
+    { "id": "k_shui_huo", "from": "shui", "to": "huo",  "kind": "thin", "label": "克" },
+    { "id": "k_huo_jin",  "from": "huo",  "to": "jin",  "kind": "thin", "label": "克" },
+    { "id": "k_jin_mu",   "from": "jin",  "to": "mu",   "kind": "thin", "curve": -60, "label": "克" }
   ],
   "scenes": [
     {
       "kicker": "",
       "title": "生气了，看部悲剧就好了",
+      "rate": "+6%",
       "ghost": true,
       "say": [
         "生气的时候越想越气，对吧",
@@ -38,7 +40,7 @@
       "kicker": "《黄帝内经》原文",
       "title": "怒伤肝，悲胜怒",
       "say": [
-        "《素问》说：怒伤肝，悲胜怒",
+        { "text": "《素问》说：怒伤肝，悲胜怒", "voice": "quote" },
         "怒会伤肝，但悲能克制怒"
       ],
       "html": "<style>.jw{display:flex;flex-direction:row-reverse;justify-content:center;align-items:center;gap:40px;height:100%;position:relative}.jw p{writing-mode:vertical-rl;margin:0;font:700 84px/1.2 var(--serif);letter-spacing:.14em;color:var(--ink)}.jw .seal{position:absolute;right:28px;bottom:36px;writing-mode:vertical-rl;font:700 20px/1 var(--serif);letter-spacing:.25em;color:var(--accent);border:2px solid var(--accent);border-radius:4px;padding:10px 7px;background:var(--paper)}</style><div class=\"jw\"><p class=\"pb p1\">怒伤肝</p><p class=\"pb p2\">悲胜怒</p><span class=\"seal pb p1\">素问</span></div>",
