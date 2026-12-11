@@ -1,4 +1,4 @@
-name: test
+name: 测试
 on: [push, pull_request]
 jobs:
   test:
@@ -7,9 +7,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: selftest — lint, @ references, story.py, narrate.py
+      - name: 单元测试——lint、@ 引用、story.py、narrate.py
         run: python3 scripts/selftest.py
-      - name: the examples lint clean (errors exit 2)
+      - name: 示例分镜 lint 无错（有错退出 2）
         run: |
           python3 scripts/build.py assets/examples/hello.json --lint --vertical
           python3 scripts/build.py assets/examples/yiwu-jiang-yiwu.json --lint --vertical

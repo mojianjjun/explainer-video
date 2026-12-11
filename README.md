@@ -71,38 +71,38 @@ look.py: frames that move 26.9%         死帧：最长静止不超过 2 秒
 verify.py: 0 of 7 lines below 75%       配音和原稿逐音节对上；有疑问的句子音频在 check/
 ```
 
-## 它取了哪些项目的长处 / Where the ideas come from
+## 它取了哪些项目的长处
 
-| from | taken | where |
+| 来源 | 取了什么 | 落在哪 |
 |---|---|---|
-| visual-explainer | the HTML deck under a **virtual clock** — every frame a deterministic function of time | `scripts/vendor/driver.js` |
-| motionmaxxing | **measured motion** (53 pro moments, 4,288 moves) and its **slop autopsy** | timings in `deck.js`; tells in `lint`; `look.py` is its G2 |
-| video-shotcraft | **shot recipe cards**, and the **剪映 draft export** so a human can fine-edit | `references/shots.md`; `scripts/jianying.py` |
-| rea-video | **reading a reference film's rhythm** — cuts, shot lengths, change cadence | `scripts/reference.py` |
-| remotion-captions | caption rules: size, line length, contrast | `deck.css`, `lint` |
-| ViMax · moyin-creator | a long source split into many episodes, produced as a batch that resumes | `scripts/batch.py` |
-| waoowaoo | one source, two forms — the film and the picture post | `--carousel` |
-| Pixelle-Video | music chosen by mood, not by file | `scripts/music.py --mood`, `make.sh --mood` |
-| jellyfish | consistency management — nothing lit that the voice does not name | `lint` |
-| huobao-drama | **`@角色` references** (mention = light up), an **extractor that de-duplicates** entities into aliases, a shared **cast** across episodes, **history snapshots**, SRT export | `@name` in `build.py`; `aliases`; `cast.json`; `story.py` + `references/extract.md`; `out/<name>.history/`; `srt.py` |
-| Toonflow | zero decisions: a narration with no title still gets one | `scripts/narrate.py` |
-| lecture-anim | the engine and the gates: lint, pinyin-level **verify**, camera push-in, Douyin safe area, two-pass loudnorm | throughout |
+| visual-explainer | **虚拟时钟**下的 HTML deck——每一帧都是时间的确定函数 | `scripts/vendor/driver.js` |
+| motionmaxxing | **量出来的动效**（53 个专业片、4288 个动作）和它的**垃圾片解剖** | 时序在 `deck.js`；特征在 `lint`；`look.py` 是它的 G2 |
+| video-shotcraft | **镜头配方卡**，和**剪映草稿导出**（让人精修） | `references/shots.md`；`scripts/jianying.py` |
+| rea-video | **读对标片的节奏**——切点、镜头长度、变化频率 | `scripts/reference.py` |
+| remotion-captions | 字幕规范：字号、行宽、对比度 | `deck.css`、`lint` |
+| ViMax · moyin-creator | 长篇拆多集，当可续跑的批量生产 | `scripts/batch.py` |
+| waoowaoo | 一源双形态——片子和图文 | `--carousel` |
+| Pixelle-Video | 配乐按情绪选，不按文件 | `scripts/music.py --mood`、`make.sh --mood` |
+| jellyfish | 一致性管理——不点亮声音没提到的东西 | `lint` |
+| huobao-drama | **`@角色` 引用**（提到即点亮）、**提取器去重**成别名、跨集共用的**角色表**、**历史快照**、SRT 导出 | `build.py` 里的 `@名`；`aliases`；`cast.json`；`story.py` + `references/extract.md`；`out/<name>.history/`；`srt.py` |
+| Toonflow | 零决定：没标题的解说词也有标题 | `scripts/narrate.py` |
+| lecture-anim | 引擎和闸门：lint、拼音级 **verify**、镜头推近、抖音安全区、两遍响度 | 贯穿全部 |
 
-How these were found and measured: `references/design.md`.
+这些点子怎么找到、怎么量的：`references/design.md`。
 
-## Quick start
+## 快速开始
 
 ```bash
 git clone https://github.com/mojianjjun/explainer-video.git && cd explainer-video
 bash scripts/doctor.sh --fix                 # Python 3.10+, Node 18+, ffmpeg (libass), Chromium
 bash scripts/make.sh assets/examples/hello.json out --name hello --douyin
-# plain narration instead of a storyboard:
+# 只有一段解说词：
 bash scripts/make.sh script.txt out --name film --title "钩子标题" --douyin
 ```
 
-Output in `out/`: `film.mp4` (1920×1080), `film-vertical.mp4` (1080×1920), two covers, two contact sheets, the voice clips (reused next run; only changed sentences are re-read).
+输出在 `out/`：`film.mp4`（1920×1080）、`film-vertical.mp4`（1080×1920）、两张封面、两张联系表、配音片段（下次运行复用，只重配改过的句子）。
 
-As an agent skill: `npx skills add mojianjjun/explainer-video`, or drop the folder where your agent reads `SKILL.md`.
+当 agent 技能装：`npx skills add mojianjjun/explainer-video`，或把文件夹放到 agent 读 `SKILL.md` 的地方。
 
 ## 对标 / Compare with a reference
 
@@ -117,39 +117,39 @@ frames that move %                    71                     31
 
 每 10 秒的变化次数不到对方的七成，就再加画面事件，或者把切点落在动的地方。
 
-## Measured on the example film
+## 在示例片上量到的
 
-| | first cut | with the gates |
+| | 第一版 | 闸门之后 |
 |---|---|---|
-| frames in motion (16:9) | 7.7% | 31.4% |
-| longest still run | 5.9 s | 2.9 s |
-| voice lines matching the script | unchecked | 15/15 |
+| 在动的帧（横版） | 7.7% | 31.4% |
+| 最长静止 | 5.9 秒 | 2.9 秒 |
+| 配音和原稿一致的句子 | 没查 | 15/15 |
 
-## 剪映 / JianYing export
+## 剪映导出
 
 `make.sh … --jianying` keeps the silent render and writes a draft (via [pyJianYingDraft](https://github.com/GuanYixuan/pyJianYingDraft), `pip install pyJianYingDraft`): picture cut at every scene, one voice clip and one caption per sentence, music on its own track. Open 剪映 and the draft is in the list. `JIANYING_DRAFTS=/path/to/JianyingPro\ Drafts` if the default is not found. 剪映 5.9–10.x.
 
-## Layout
+## 文件布局
 
 ```
-SKILL.md                  what an agent reads
-scripts/build.py          storyboard → HTML; lint (19 rules + slop tells)
-scripts/render.mjs        HTML → MP4 / stills / cover / lines   (vendor/driver.js = virtual clock)
-scripts/tts.py mix.py     edge-tts; music duck, two-pass loudnorm
-scripts/look.py verify.py shots.py    dead frames; voice vs script; contact sheet
-scripts/narrate.py        plain narration → storyboard (title from the first line)
-scripts/story.py          graph.json + claims.json → storyboard skeleton (lints itself)
-scripts/jianying.py       finished run → editable 剪映 draft
-scripts/srt.py            cues → .srt
-scripts/publish.py        title, topics, the AI-content declaration reminder → .publish.txt
-scripts/snapshot.py       storyboard history: a copy whenever its content changes
+SKILL.md                  agent 读的入口
+scripts/build.py          分镜 → HTML；lint（19 条规则 + 垃圾片特征 + 一致性）
+scripts/render.mjs        HTML → MP4 / 静帧 / 封面 / 台词行（vendor/driver.js = 虚拟时钟）
+scripts/tts.py mix.py     edge-tts 配音；音乐压低、两遍响度
+scripts/look.py verify.py shots.py    死帧；配音对原稿；联系表
+scripts/narrate.py        纯解说词 → 分镜（标题取第一句）
+scripts/story.py          graph.json + claims.json → 分镜骨架（自带 lint）
+scripts/jianying.py       成品 → 可编辑的剪映草稿
+scripts/srt.py            时间点 → .srt
+scripts/publish.py        标题、话题、AI 内容声明提醒 → .publish.txt
+scripts/snapshot.py       分镜历史：内容一变就存一份
 scripts/reference.py      read any film's rhythm; compare two
-scripts/music.py          synthesize a backing track in a mood (calm / warm / bright / tense)
-scripts/batch.py          a folder of storyboards as one series; resumable; report
-scripts/make.sh doctor.sh selftest.py test-layout.sh
-assets/deck.css deck.js   the look and the motion (GSAP, vendored)
-assets/examples/          hello.json (minimal), yiwu-jiang-yiwu.json (full)
-references/               shots.md (12 recipes), storyboard.md, checklist.md, design.md
+scripts/music.py          按情绪合成配乐（calm / warm / bright / tense）
+scripts/batch.py          一个文件夹当一个系列；可续跑；出报告
+scripts/make.sh doctor.sh selftest.py test-layout.sh   一条命令 / 环境检查 / 单测 / 版式闸门测试
+assets/deck.css deck.js   外观和动效（GSAP，随包）
+assets/examples/          hello.json（最小）、yiwu-jiang-yiwu.json（完整）、broken/（版式闸门的坏夹具）
+references/               shots.md（12 个配方）、extract.md、storyboard.md、checklist.md、design.md
 ```
 
 ## 不适用 / Not for
@@ -158,6 +158,6 @@ references/               shots.md (12 recipes), storyboard.md, checklist.md, de
 
 Live-action drama, talking-head cuts, generative footage. It renders what you can describe as a diagram, a table or HTML.
 
-## Licence
+## 许可
 
 MIT. Third-party components and licences: `THIRD-PARTY-NOTICES.md`.

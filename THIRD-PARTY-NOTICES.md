@@ -1,23 +1,23 @@
-# Third-party notices
+# 第三方声明
 
-This skill vendors three things. Everything else is MIT, see LICENSE.
+本技能随包带了三样东西。其余全部 MIT，见 LICENSE。
 
-## scripts/vendor/driver.js, media.mjs, render.mjs — MIT
+## scripts/vendor/driver.js、media.mjs、render.mjs —— MIT
 
-Copyright (c) nicobailon, from the [visual-explainer](https://github.com/nicobailon/visual-explainer) skill (v0.16.0). `render.mjs` is patched: Chromium discovery (`VE_CHROME`, the playwright cache, a system Chrome), `--vertical`, `--cover`, `--cues`, and a fallback import of playwright-core from `~/.cache/explainer-video`. `driver.js` and `media.mjs` are byte-identical to upstream. Licence text: `scripts/vendor/LICENSE`.
+版权归 nicobailon，来自 [visual-explainer](https://github.com/nicobailon/visual-explainer) 技能（v0.16.0）。`render.mjs` 有改动：Chromium 探测（`VE_CHROME`、playwright 缓存、系统 Chrome）、`--vertical`、`--cover`、`--cues`、`--clean`、从 `~/.cache/explainer-video` 回落导入 playwright-core，以及版式重叠检查。`driver.js` 和 `media.mjs` 与上游逐字节一致。许可文本：`scripts/vendor/LICENSE`。
 
-## assets/vendor/gsap.min.js — GreenSock "no charge" licence
+## assets/vendor/gsap.min.js —— GreenSock "no charge" 许可
 
-GSAP 3.15.1, Copyright (c) 2008–2026 GreenSock. Free for any use including commercial since Webflow acquired GreenSock in 2025; a custom licence, not OSI — it may not be resold on its own or used to build a competing animation tool. Vendoring it as a dependency is the same use as `npm install gsap`. Details: `assets/vendor/GSAP-LICENSE.txt`, https://gsap.com/standard-license.
+GSAP 3.15.1，版权 2008–2026 GreenSock。2025 年 Webflow 收购 GreenSock 后任何用途免费，含商用；是自定义许可，不是 OSI 许可——不得单独转售，不得用来做竞争的动画工具。作为依赖随包和 `npm install gsap` 是同一种用法。详见 `assets/vendor/GSAP-LICENSE.txt`、https://gsap.com/standard-license。
 
-## assets/bgm/qiufengci.mp3 — public domain
+## assets/bgm/qiufengci.mp3 —— 公有领域
 
-《秋风词》, a guqin piece. Public domain; see `assets/bgm/README.txt`.
+《秋风词》，古琴曲。公有领域；见 `assets/bgm/README.txt`。
 
-## Optional Python dependencies (installed by the user, not vendored)
+## 可选的 Python 依赖（用户自行安装，不随包）
 
-edge-tts (GPL-3.0), faster-whisper (MIT), pypinyin (MIT), numpy (BSD-3), pyJianYingDraft (MIT) for the 剪映 draft export. They are invoked as tools; none of their code is included here.
+edge-tts（GPL-3.0）、faster-whisper（MIT）、pypinyin（MIT）、numpy（BSD-3）、pyJianYingDraft（MIT，用于剪映草稿导出）。它们作为工具被调用；这里不包含它们的任何代码。
 
-## Ideas, with thanks
+## 借用的思路，致谢
 
-The virtual-clock deck comes from visual-explainer (vendored above). The default timings and the slop tells are measured findings of [motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) (Apache-2.0), applied as numbers, not code. The shot-recipe idea and the 剪映 export follow [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) (Apache-2.0). `reference.py` reimplements the rhythm read of [rea-video](https://github.com/JuneYaooo/rea-video) (Apache-2.0) in numpy. Caption rules follow Remotion's captions skill. The `@name` reference, entity de-duplication into aliases, a shared cast and storyboard snapshots follow the workflow design of [huobao-drama](https://github.com/chatfire-AI/huobao-drama) (CC BY-NC-SA 4.0) — its code is not used, only its ideas; batch, picture-post, mood music and consistency follow ViMax, waoowaoo, Pixelle-Video and jellyfish the same way.
+虚拟时钟 deck 来自 visual-explainer（上面已随包）。默认时序和垃圾片特征是 [motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing)（Apache-2.0）的测量结果，用的是数字不是代码。镜头配方的想法和剪映导出跟随 [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft)（Apache-2.0）。`reference.py` 用 numpy 重新实现了 [rea-video](https://github.com/JuneYaooo/rea-video)（Apache-2.0）的节奏读取。字幕规范跟随 Remotion 的 captions 技能。`@名` 引用、实体去重成别名、共用角色表、分镜快照跟随 [huobao-drama](https://github.com/chatfire-AI/huobao-drama)（CC BY-NC-SA 4.0）的工作流设计——不用它的代码，只借它的思路；批量、图文、情绪配乐、一致性以同样方式跟随 ViMax、waoowaoo、Pixelle-Video、jellyfish。

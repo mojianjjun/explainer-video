@@ -1,85 +1,94 @@
 ---
 name: explainer-video
-description: Make a short narrated, captioned, animated explainer video (MP4, 16:9 and 9:16) from a storyboard JSON or plain narration, with deterministic browser rendering, free edge-tts voice, music that ducks under speech, a cover frame, an optional editable 剪映 (JianYing) draft, and three automatic quality gates (storyboard lint incl. slop tells, dead-frame check, voice-to-script verification). Also reads the rhythm of a reference video to compare. Use for 讲解视频 / 知识点短视频 / animated diagram explainers / Douyin 抖音 视频号 Reels vertical explainers, or to "make a video from this script". Not for camera footage.
+description: 把一份分镜 JSON（或一段解说词）做成配音、带字幕、有动画的讲解视频 MP4（16:9 和 9:16）：浏览器按虚拟时钟确定性渲染，edge-tts 免费配音，背景音乐在人声下自动压低，自动出封面，三道用脚本量数字的质量闸门（分镜 lint、死帧检查、配音与原稿逐音节比对、版式重叠检查），可选导出可编辑的剪映草稿。用于"做讲解视频 / 知识点短视频 / 动画图解视频"、从一本书的一节或讲义出片、做抖音 / 视频号 / Reels 竖版讲解。不用于剪辑实拍素材。Make a short narrated, captioned, animated explainer MP4 from a storyboard JSON or plain narration, with deterministic browser rendering, free edge-tts voice, and automatic quality gates.
 license: MIT
 ---
 
 # explainer-video
 
-One JSON file (or a narration text) in: a 60-second explainer out, narrated, captioned, animated, with a cover — and gates that check it with numbers. Synthesised from the best of the open-source video skills: the virtual-clock deck from visual-explainer, the measured motion and slop tells of motionmaxxing, the shot cards and the 剪映 export idea of video-shotcraft, the rhythm read of rea-video, caption rules from Remotion — on lecture-anim's engine.
+一条 60 秒的讲解片，从一份 JSON 来：一张固定的图，一句一句点亮，机器配音，字幕烧录，背景音乐。一次运行出两条片（1920×1080 和 1080×1920）、两张封面，外加三道用脚本而不是形容词来检查结果的闸门。
 
 ```
-storyboard.json ─build─▶ HTML deck ─render (virtual clock)─▶ frames ─ffmpeg─▶ MP4 ──▶ 剪映 draft (optional)
+storyboard.json ─build─▶ HTML deck ─render（虚拟时钟）─▶ 帧 ─ffmpeg─▶ MP4 ──▶ 剪映草稿（可选）
 narration.txt  ─narrate─┘                 ▲                                  │
-                                   edge-tts clips ◀── verify.py ◀── look.py ◀─┘
-reference.py: read a competitor's rhythm, compare with yours
+                                   edge-tts 配音 ◀── verify.py ◀── look.py ◀─┘
+reference.py：读一条对标片的节奏，和自己的比
 ```
 
-## Entry points
+本技能取了各个开源视频技能的长处合成：visual-explainer 的虚拟时钟 deck，motionmaxxing 量出来的动效时序和垃圾片特征，video-shotcraft 的镜头配方和剪映导出，rea-video 的节奏拆解，Remotion 的字幕规范——跑在 lecture-anim 的引擎上。
+
+## 入口
 
 ```bash
-# 1. storyboard → two films, covers, three gates
+# 1. 分镜 → 两条片、封面、三道闸门
 bash scripts/make.sh story.json out --name film [--douyin] [--jianying] [--carousel] [--mood calm|warm|bright|tense] [--voice zh-CN-XiaoxiaoNeural] [--bgm track.mp3]
 
-# 2. plain narration (paragraphs = scenes, sentences = captions) → the same; the title comes from the first line
+# 2. 纯解说词（段落 = 场景，句子 = 字幕），走同一条管线；标题取第一句
 bash scripts/make.sh narration.txt out --name film --douyin
 
-# 3. a whole folder as one series: shared voice, layout and music; resumable; a report at the end
+# 3. 一个文件夹当一个系列：共用音色、布局、配乐；可续跑；末尾出报告
 python3 scripts/batch.py stories/ out --douyin --mood calm --carousel
 
-# 4. read a reference film's rhythm next to yours
+# 4. 读一条对标片的节奏，和自己的并排比
 python3 scripts/reference.py theirs.mp4 out/film.mp4
 
-# 5. an editable 剪映 draft from a finished run (make.sh --jianying does it inline)
+# 5. 从一次成品出可编辑的剪映草稿（make.sh --jianying 会内联做）
 python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.tsv out/film.clips --name film
 ```
 
-`--carousel` also writes one clean image per scene (vertical, no caption) for a 公众号 / 小红书 picture post. `--mood` synthesizes a backing track in that mood instead of the bundled guqin, so a series does not repeat one piece 365 times.
+`--carousel` 另出每幕一张干净的竖版图（无字幕），公众号 / 小红书图文直接用。`--mood` 按情绪合成配乐替代随包的古琴曲，一季 365 条不会重复同一首。
 
-First run: `bash scripts/doctor.sh --fix` (Python 3.10+, Node 18+, ffmpeg with libass, a Chromium; installs edge-tts and playwright-core). `pip install pyJianYingDraft` unlocks the 剪映 export. Set `VE_CHROME` if no Chrome is found.
+首次运行：`bash scripts/doctor.sh --fix`（需要 Python 3.10+、Node 18+、带 libass 的 ffmpeg、一个 Chromium；会装 edge-tts 和 playwright-core）。`pip install pyJianYingDraft` 解锁剪映导出。找不到 Chrome 时设 `VE_CHROME`。
 
-## Write it
+## 怎么写
 
-- **Source → graph first**: `references/extract.md` — read a chapter or a script, write `graph.json` (3–7 nodes with **aliases**, typed edges, an order) and `claims.json` (what each close-up says), then `scripts/story.py graph.json claims.json -o story.json` scaffolds hook → map → close-ups → close and lints itself. **De-duplicate**: 怒 / 愤怒 / 生气 is one node with aliases; the lint and `@` accept any of them.
-- **Shot library** `references/shots.md`: twelve named recipes (hook-card, quote-card, map-build, push-in-pair, chain, table-row-reveal, number-meter, timeline, compare-two, cycle, cause-chain, close-source) with copyable snippets. Walk hook → map → two or three close-ups → source.
-- **Format** `references/storyboard.md`; **rules** `references/checklist.md`; **why** `references/design.md`.
-- **`@name` lights the node.** Write `@生气 的时候，想一件 @难过 的事` — the `@` is stripped, the word becomes a keyword in the caption, and the node (怒, 悲) lights on that beat. Any alias works. A `@` that matches nothing is reported.
-- **`cast.json` for a series**: one file of `{"node_id": {"aliases": [...], "sub": "…"}}` shared by every episode; `"cast": "cast.json"` in each storyboard merges it. Episode 3 and episode 47 show the same 怒.
-- One sentence is one beat. **Every sentence needs a visual event.** Under 20 characters. Numbers written out. The first scene's title is the hook: three seconds on short-video platforms.
-- `d.focus: [ids]` pushes the camera in on a pair and hides the rest — the default for any "A acts on B" sentence.
-- Close on one line to remember and the source. Health content adds "不构成医疗建议".
-- Don't: a kicker on every scene, five wide shots in a row, a flat colour per scene, dissolves, a sentence nothing happens in. `lint` names each.
+- **先从原文到图**：`references/extract.md`——读一节书或一份稿，写 `graph.json`（3–7 个节点，带**别名**，有类型的边，顺序）和 `claims.json`（每个特写说什么），然后 `scripts/story.py graph.json claims.json -o story.json` 生成骨架：钩子 → 认位置 → 逐条推近 → 出处收尾，自带 lint。**去重**：怒 / 愤怒 / 生气 是一个节点带别名；lint 和 `@` 都认别名。
+- **镜头库** `references/shots.md`：十二个命名配方（钩子卡、经文卡、认位置、推近一对、链式、表格逐行、数字滚动、时间线、对照、循环、因果链、出处收尾），每条有可复制的片段。走法：钩子 → 认位置 → 两三个推近 → 出处。
+- **格式** `references/storyboard.md`；**规则** `references/checklist.md`；**为什么这样设计** `references/design.md`。
+- **`@名` 点亮节点**。写 `@生气 的时候，想一件 @难过 的事`——`@` 去掉，这个词成为字幕关键词，对应的节点（怒、悲）在这一拍亮起。任何别名都行。`@` 到不存在的名字会提示。
+- **一季共用 `cast.json`**：一份 `{"节点id": {"aliases": [...], "sub": "…"}}`，每条分镜写 `"cast": "cast.json"` 就合并进来。第 3 集和第 47 集的"怒"长得一样。
+- 一句解说一个节拍。**每句话至少一个画面事件**。每句 20 字以内。数字写成汉字。第一幕的标题就是钩子：短视频平台只给三秒。
+- `d.focus: [ids]` 把镜头推近到两个节点、其余出画——凡是"A 作用于 B"的句子都该用它。
+- 结尾留一句要记住的话和出处。医疗内容加"不构成医疗建议"。
+- 不要：每幕都顶角标、五幕以上连续全景、一幕一个底色、淡入淡出、一句话里什么都没发生。`lint` 每条都会点名。
 
-## The gates (automatic in make.sh)
+## 渲染前先检查
 
-| gate | catches |
+- `render.mjs deck.src.html --stills` → 每幕一张 PNG，完全播放后的状态。每一张都看；挤了、压了先改再渲。
+- `shots.py film.mp4 sheet.jpg --n 9` → 联系表：字幕、高亮、箭头落在同一句上；最后一句字幕是完整一句。
+- `look.py film.mp4` → 在动的帧的比例、最长静止段。超过 2 秒不过；给持镜的那句话找点事做。
+- `verify.py lines.tsv film.mp4` → 列出音节和原稿不一致的句子；有疑问的音频会抄到 `check/`，只听那些。
+
+## 闸门（make.sh 自动跑）
+
+| 闸门 | 抓什么 |
 |---|---|
-| `build.py` lint | structure errors stop the build; warns on long sentences, vertical titles and orphans, missing events, long holds, digits, the slop tells above, and a node lit without its name spoken (consistency) |
-| `look.py` | share of frames in motion, longest still run (fails over 2 s), cut count |
-| layout (in `render.mjs --stills`, run by make.sh) | opaque boxes that overlap — the title over a node, a panel over the figure; the stills show it |
-| `verify.py` | transcribes the finished mix and compares to the script **by syllable**; flagged lines' own clips are copied to `check/` |
+| `build.py` lint | 结构错误直接停：指向不存在节点的边、没有表的表格场景、`em.cell` 形状不对。警告：句子过长、竖屏标题过长、末句折行、没有事件的句子、持镜过长、数字没写汉字、上面的垃圾片特征、点亮了却没说出口的节点（一致性） |
+| 版式检查（`render.mjs --stills`，make.sh 跑） | 不透明元素的重叠——标题压节点、右栏压字幕；看静帧 |
+| `look.py` | 在动的帧比例、最长静止（超过 2 秒不过）、切点数 |
+| `verify.py` | 把成品转写回来，**按音节**和原稿比；有问题的句子把自己的音频抄到 `check/` |
 
-Before the video: the per-scene stills (`<name>.src.stills/`) and `shots.py film.mp4 sheet.jpg --n 9` — look at every frame.
+## 剪映导出
 
-`<name>.publish.txt` comes with every film: the title (capped for Douyin), the topics if the storyboard has `publish.tags`, and the reminder to tick "内容由 AI 生成" — the film has a synthetic voice and a drawn picture, and Chinese rules since 2025-09-01 require the label. A `"cta": "关注我，…"` line at the top of the storyboard shows under the last sentence.
+`--jianying` 保留无声渲染，往草稿夹（`JIANYING_DRAFTS`，或 Windows 默认位置）写一个草稿：画面按场景切段，每句配音一段、每句字幕一段，音乐单独一轨带淡出。打开剪映，草稿在列表里——拖场景、调句子、改字幕、加特效，从那里导出。用 pyJianYingDraft 写，剪映 5.9–10.x 可读。
 
-## 剪映 export
-
-`--jianying` keeps the silent render and writes a draft into your drafts folder (`JIANYING_DRAFTS`, or the Windows default): picture cut at every scene, one voice clip and one caption per sentence, music on its own track with a fade. Open 剪映 and the draft is in the list — trim scenes, retime lines, fix a caption, add effects, export from there. Written with pyJianYingDraft; 剪映 5.9–10.x read the format.
-
-## Options
+## 选项
 
 | | |
 |---|---|
-| `--douyin` | vertical layout clear of the app's top bar, button rail and caption zone |
-| `--big-captions` | Douyin-style 50 px captions with no bar, a paper halo and the keyword in vermilion — readable with the sound off |
-| `--carousel` | one clean image per scene (vertical, no caption) for a picture post |
-| `--mood calm\|warm\|bright\|tense` | synthesize the backing track in this mood instead of the bundled guqin |
-| `--voice` | edge-tts voice; `zh-CN-YunyangNeural` (default), `zh-CN-XiaoxiaoNeural` |
-| `--bgm file` `--no-music` `--no-sfx` `--music-db -20` | the bed; default the bundled public-domain guqin piece 《秋风词》 |
-| `--no-vertical` | landscape only |
-| `--title` | hook title when the input is a narration .txt; defaults to its first line |
+| `--douyin` | 竖版布局，避开顶栏、按钮列和字幕区 |
+| `--big-captions` | 抖音式 50px 大字幕，无黑条，纸色光晕，关键词朱砂——静音也看得清 |
+| `--carousel` | 每幕一张干净的竖版图，图文用 |
+| `--mood calm\|warm\|bright\|tense` | 按情绪合成配乐，替代随包古琴 |
+| `--voice` | edge-tts 音色；默认 `zh-CN-YunyangNeural`，暖女声 `zh-CN-XiaoxiaoNeural` |
+| `--bgm file` `--no-music` `--no-sfx` `--music-db -20` | 配乐；默认随包的公有领域古琴曲《秋风词》 |
+| `--no-vertical` | 只出横版 |
+| `--title` | 输入是解说词 .txt 时的钩子标题；不填取第一句 |
 
-## Style
+## 风格
 
-Paper, ink, vermilion, a serif for titles; override with `bg` / `ink` / `accent`. Motion is measured, not guessed: edges draw in 0.55 s decelerating, nodes land from 1.08×, scenes cut on motion, two lights cross the background so no frame is still. Don't add fades.
+纸、墨、朱砂，标题用衬线；分镜里 `bg` / `ink` / `accent` 可改。动效是量出来的不是猜的：边 0.55 秒减速画入，节点从 1.08 倍落定，场景切在动上，一暖一冷两团光在背景上走，没有一帧是静的。别加淡入淡出。
+
+## 不适用
+
+实拍、口播剪辑、AI 生成画面。它画的是能用图、表、HTML 描述的东西。
