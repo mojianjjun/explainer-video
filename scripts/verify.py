@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("lines"); ap.add_argument("media")
 ap.add_argument("--model", default="small"); ap.add_argument("--min", type=float, default=0.75, help="per-line matched-syllable ratio below which a line is flagged")
 ap.add_argument("--prompt", default="以下是普通话讲解，使用简体中文。")
+ap.add_argument("--clips", help="the voice clip folder; a flagged line's own clip is copied next to the film under check/ so only those get listened to")
 a = ap.parse_args()
 
 script = [(l.split("\t", 1)[0], l.split("\t", 1)[1].rstrip("\n")) for l in pathlib.Path(a.lines).read_text(encoding="utf-8").splitlines() if "\t" in l]
@@ -56,3 +57,9 @@ for lid, text, lo, hi in spans:
     if ratio < a.min: flagged.append(text)
 print(f"\nheard: {heard}")
 print(f"\n{len(flagged)} of {len(spans)} lines below {a.min:.0%}: " + ("; ".join(flagged) if flagged else "none — the voice matched the script syllable for syllable"))
+if flagged and a.clips:
+    import shutil
+    dest = pathlib.Path(a.media).with_suffix("") .parent / "check"; dest.mkdir(exist_ok=True)
+    for lid, text, lo, hi in spans:
+        if text in flagged and pathlib.Path(a.clips, lid + ".mp3").exists(): shutil.copy(pathlib.Path(a.clips, lid + ".mp3"), dest / f"{lid}.mp3")
+    print(f"the {len(flagged)} flagged clips are in {dest}/ — listen to those", file=sys.stderr)

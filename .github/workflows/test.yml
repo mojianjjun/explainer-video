@@ -1,0 +1,15 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: selftest — lint, @ references, story.py, narrate.py
+        run: python3 scripts/selftest.py
+      - name: the examples lint clean (errors exit 2)
+        run: |
+          python3 scripts/build.py assets/examples/hello.json --lint --vertical
+          python3 scripts/build.py assets/examples/yiwu-jiang-yiwu.json --lint --vertical

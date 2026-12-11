@@ -67,6 +67,27 @@ huobao's extractor pulls characters out of a script and merges duplicates. A sou
 
 huobao keeps a history of each script rewrite and lets you roll back. `make.sh` copies the storyboard into `out/<name>.history/` whenever its hash changes; a run on an unchanged file adds nothing. Twenty rounds of "make the hook sharper" leave twenty small JSON files, not one overwritten file.
 
+## The gates see layout, not just motion
+
+Two of the worst frames this skill produced were never a motion problem: a ghost node drawn over the title when the camera pushed in, a panel over the figure. `look.py` measures change; it cannot see a collision. So before every still, the renderer compares the **ink** of the scene — the text's own glyph box (a Range), each filled or bordered box, each drawn node — and reports any pair overlapping by 12 px or more on both axes. The ghost figure is exempt on purpose (it sits behind text by design); a bounding-box corner is not ink, so a 7 px sliver of a circle's square is not a hit.
+
+The gate itself was wrong three times on its first day: it looked for `.panel` when the column is `.col`, so the most likely collider was never checked; the caption lives outside the section and was skipped; it compared containers, so a 600 px figure box "overlapped" the title by construction. Each was found by a still that showed a caption sitting on unreadable panel text while the gate said nothing. `scripts/test-layout.sh` now keeps two such failures as fixtures and fails if the gate goes quiet on them or loud on the good decks. A gate without a test that proves it catches something is a decoration.
+
+## What was considered and not built
+
+A brainstorm of twenty-eight ideas was grilled one by one; nine were built, nine deferred, ten rejected. The rejections are as much a part of the design as the features:
+
+- **A hook heuristic in lint** (question mark, paradox word, number in the first title): it fires on good titles and trains users to ignore warnings. The lint's credibility is worth more than one more rule.
+- **Incremental rendering of a changed scene**: the virtual clock makes seeking exact, but splicing audio and video around one scene costs more than the six minutes it saves.
+- **A push transition**: motionmaxxing's measurement says professionals cut on motion; the cut is the decision, a push is decoration.
+- **Letter-typed headlines**: on motionmaxxing's list of slop tells.
+- **A recurring mascot**: needs illustrations or generative images; the skill draws what it can describe.
+- **Readability scores and quote-completeness checks**: pseudo-measures; the agent reads the script, that is what it is for.
+- **Cover A/B, a JSON schema for editors, a first-run prompt for the whisper model**: nice, not load-bearing.
+- **Automatic publishing**: a different skill.
+
+Deferred, with the reason: node icons (high value for technology topics, none for 怒 and 悲; a vendored set is its own round); a draft render at half the frame rate (stills already answer "how does it look"); a 3:4 layout for 小红书 (a third layout, after the vertical one is fully gated); English examples (the deck's Latin fallback is set, the examples are Chinese because the users are).
+
 ## A series is a batch
 
 ViMax turns a long novel into many episodes; moyin-creator is "production grade". For a daily series the unit of work is a folder, not a file. `batch.py` runs every storyboard through `make.sh` with shared options, skips the ones whose film already exists (so an interrupted night resumes), and ends with a table and `batch-report.json`: minutes, share of moving frames, longest still, voice lines verified, per film.

@@ -97,5 +97,82 @@ class Lint(unittest.TestCase):
                 self.assertEqual(errors(json.loads(f.read_text(encoding="utf-8")), True), [])
 
 
+NODES = [{"id": "mu", "x": 320, "y": 131, "label": "怒", "aliases": ["愤怒"]},
+         {"id": "jin", "x": 320, "y": 420, "label": "悲", "aliases": ["难过"]}]
+EDGES = [{"id": "e", "from": "jin", "to": "mu", "kind": "thin"}]
+
+
+def diagram(say, **d):
+    s = {"kind": "diagram", "title": "对照", "say": say}
+    if d: s["d"] = d
+    return s
+
+
+class Resolve(unittest.TestCase):
+    """@name references, aliases and cast merging — the logic with the most edges, pinned after four hand fixes."""
+    def resolved(self, *scenes, path="x.json", **g):
+        st = {"title": "t", "nodes": NODES, "edges": EDGES, "scenes": list(scenes)}; st.update(g)
+        return build.resolve(st, path)
+
+    def test_at_reference_strips_the_sign_and_lights_the_node(self):
+        st = self.resolved(diagram(["@难过 能克制 @愤怒"]))
+        s = st["scenes"][0]["say"][0]
+        self.assertEqual(s, {"text": "难过能克制愤怒", "kw": ["难过", "愤怒"]})        # the keyword is the word spoken, not the label; the delimiter space is gone
+        self.assertEqual(st["scenes"][0]["d"]["highlight"], [{"nodes": ["jin", "mu"], "b": 1}])
+
+    def test_at_reference_merges_into_an_existing_highlight_entry(self):
+        st = self.resolved(diagram(["@难过 能克制 @愤怒", "第二句解说词有十个字"], highlight=[{"nodes": ["jin"], "edges": ["e"], "b": 1}]))
+        self.assertEqual(st["scenes"][0]["d"]["highlight"], [{"nodes": ["jin", "mu"], "edges": ["e"], "b": 1}])   # same beat: merged into the one entry
+
+    def test_unmatched_at_is_reported_and_still_stripped(self):
+        st = self.resolved(diagram(["想一件 @悲伤 的事"]))
+        self.assertEqual(st["scenes"][0]["say"][0]["text"], "想一件悲伤的事")
+        self.assertEqual(st["_unresolved"], ["悲伤"])
+        self.assertNotIn("d", st["scenes"][0])                                           # nothing to light, so no highlight list at all
+
+    def test_alias_satisfies_the_consistency_lint(self):
+        lit = {"focus": ["mu", "jin"], "highlight": [{"nodes": ["mu"], "b": 1}]}   # 怒 is lit; 悲 is only in focus
+        st = self.resolved(diagram(["忧郁伤肝，难过能克制"], **lit))
+        self.assertTrue(any("lights node" in m for m in msgs(st)), "忧郁 is not an alias of 怒: must warn")
+        st = self.resolved(diagram(["愤怒伤肝，难过能克制"], **lit))
+        self.assertFalse(any("lights node" in m for m in msgs(st)), "愤怒 is an alias of 怒: no warning")
+
+    def test_cast_file_merges_by_node_id_without_overriding(self):
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            cast = {"mu": {"aliases": ["发火"], "sub": "肝·木"}, "jin": {"sub": "肺·金"}}
+            p = os.path.join(tmp, "cast.json"); open(p, "w", encoding="utf-8").write(json.dumps(cast))
+            st = self.resolved(diagram(["愤怒伤肝"], focus=["mu", "jin"]), path=os.path.join(tmp, "story.json"), cast="cast.json")
+            self.assertEqual(st["nodes"][0]["aliases"], ["愤怒"])                        # setdefault: the storyboard's own value wins
+            self.assertEqual(st["nodes"][0]["sub"], "肝·木")
+            self.assertEqual(st["nodes"][1]["sub"], "肺·金")
+
+
+class Scripts(unittest.TestCase):
+    """story.py and narrate.py are run as programs: their output must lint and carry the fields the pipeline reads."""
+    def test_story_scaffold_lints_and_keeps_aliases(self):
+        import subprocess, sys, tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "story.json")
+            r = subprocess.run([sys.executable, str(HERE / "story.py"), str(HERE.parent / "assets/examples/xiangsheng-graph.json"),
+                                str(HERE.parent / "assets/examples/xiangsheng-claims.json"), "-o", out], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            st = json.load(open(out, encoding="utf-8"))
+            self.assertEqual([s.get("kind") for s in st["scenes"]][2:-1], ["diagram"] * 3)   # hook, map, three close-ups, close
+            self.assertTrue(all("focus" in s["d"] for s in st["scenes"][2:-1]))
+            self.assertEqual(errors(st, True), [])
+
+    def test_narrate_title_comes_from_the_first_line(self):
+        import subprocess, sys, tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "n.txt")
+            open(p, "w", encoding="utf-8").write("钩子就是这一句标题\n\n第二段的第一句话比较长一些。\n最后一段。")
+            r = subprocess.run([sys.executable, str(HERE / "narrate.py"), p], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+            st = json.loads(r.stdout)
+            self.assertEqual(st["title"], "钩子就是这一句标题")                        # not the last paragraph's line (the loop-variable bug)
+            self.assertEqual(len(st["scenes"]), 2)
+            self.assertEqual(errors(st), [])
+
+
 if __name__ == "__main__":
     unittest.main()

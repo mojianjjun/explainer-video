@@ -20,8 +20,13 @@ todo = [l.rstrip("\n").split("\t") for l in open(a.lines, encoding="utf-8") if l
 async def one(i, text):
     out = os.path.join(a.clips, i + ".mp3")
     if os.path.exists(out): return
-    await edge_tts.Communicate(text.rstrip(".!！？? "), a.voice, rate=a.rate).save(out + ".tmp")
-    os.replace(out + ".tmp", out)
+    for attempt in range(4):   # Microsoft's endpoint now and then drops or throttles a connection; a short backoff covers it
+        try:
+            await edge_tts.Communicate(text.rstrip(".!！？? "), a.voice, rate=a.rate).save(out + ".tmp")
+            os.replace(out + ".tmp", out); return
+        except Exception:
+            if attempt == 3: raise
+            await asyncio.sleep(1.5 * (attempt + 1))
 
 
 async def main():

@@ -44,6 +44,9 @@ def resolve(story, path):
         for a in [n.get("label", "")] + list(n.get("aliases") or []):
             if a: names[a] = (n["id"], a)
     story["_unresolved"] = []
+    if isinstance(story.get("cta"), str) and story["cta"].strip():   # an optional last line ("关注我，每天一个…"), shown with the final sentence
+        last = story["scenes"][-1]; n = len(last["say"]) if isinstance(last.get("say"), list) else 1
+        last.setdefault("panel", []).append({"t": "tag", "text": story["cta"].strip(), "b": n})
     for sc in story["scenes"]:
         say = sc.get("say")
         if not isinstance(say, list): continue
@@ -57,6 +60,7 @@ def resolve(story, path):
                 else: story["_unresolved"].append(name)
                 return name   # the @ never reaches the caption; an unmatched name is reported, not shown
             t2 = re.sub(r"@([^\s，。！？、：；,.!?:;@]+)", sub, t)
+            t2 = re.sub(r"(?<=[\u4e00-\u9fff]) (?=[\u4e00-\u9fff，。！？、：；])", "", t2)   # the space that delimited @name is not spoken: Chinese has none
             if isinstance(s, dict): s["text"] = t2
             else: sc["say"][j] = {"text": t2}
             s = sc["say"][j]
@@ -200,6 +204,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     vertical = "--vertical" in flags
     douyin = "--douyin" in flags  # vertical only: keep text out of the app's overlay zones
+    big = "--big-captions" in flags  # Douyin-style large type, no bar, readable muted
     if not args: raise SystemExit("usage: build.py story.json out.src.html [--vertical] [--douyin] [--lint] [--strict]")
     try:
         story = json.load(open(args[0], encoding="utf-8"))
@@ -238,7 +243,7 @@ def main():
         if sc.get("kind") == "table":
             body += table(sc.get("table") or story["table"], sc)
         sections.append(f"<section {attrs}>{body}</section>")
-    doc = ("<!doctype html>\n<html lang=\"zh-CN\"" + (' data-orient="vertical"' if vertical else "") + (' data-platform="douyin"' if douyin else "") + ">\n<head>\n<meta charset=\"utf-8\">\n<title>" + esc(story.get("title", "")) + "</title>\n<style>"
+    doc = ("<!doctype html>\n<html lang=\"zh-CN\"" + (' data-orient="vertical"' if vertical else "") + (' data-platform="douyin"' if douyin else "") + (' data-captions="big"' if big else "") + ">\n<head>\n<meta charset=\"utf-8\">\n<title>" + esc(story.get("title", "")) + "</title>\n<style>"
            + (SKILL / "assets/deck.css").read_text(encoding="utf-8") + theme + "</style>\n</head>\n<body>\n"
            + f'<div class="wash"><i class="w1"></i><i class="w2"></i></div>\n<div id="fig"></div>\n' + "\n".join(sections)
            + "\n<script>window.__STORY__=" + json.dumps(story, ensure_ascii=False) + ";</script>\n<script>"

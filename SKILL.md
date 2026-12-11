@@ -56,9 +56,12 @@ First run: `bash scripts/doctor.sh --fix` (Python 3.10+, Node 18+, ffmpeg with l
 |---|---|
 | `build.py` lint | structure errors stop the build; warns on long sentences, vertical titles and orphans, missing events, long holds, digits, the slop tells above, and a node lit without its name spoken (consistency) |
 | `look.py` | share of frames in motion, longest still run (fails over 2 s), cut count |
-| `verify.py` | transcribes the finished mix and compares to the script **by syllable**; lists lines to listen to |
+| layout (in `render.mjs --stills`, run by make.sh) | opaque boxes that overlap — the title over a node, a panel over the figure; the stills show it |
+| `verify.py` | transcribes the finished mix and compares to the script **by syllable**; flagged lines' own clips are copied to `check/` |
 
-Before the video: `render.mjs deck.src.html --stills` and `shots.py film.mp4 sheet.jpg --n 9` — look at every frame.
+Before the video: the per-scene stills (`<name>.src.stills/`) and `shots.py film.mp4 sheet.jpg --n 9` — look at every frame.
+
+`<name>.publish.txt` comes with every film: the title (capped for Douyin), the topics if the storyboard has `publish.tags`, and the reminder to tick "内容由 AI 生成" — the film has a synthetic voice and a drawn picture, and Chinese rules since 2025-09-01 require the label. A `"cta": "关注我，…"` line at the top of the storyboard shows under the last sentence.
 
 ## 剪映 export
 
@@ -69,6 +72,7 @@ Before the video: `render.mjs deck.src.html --stills` and `shots.py film.mp4 she
 | | |
 |---|---|
 | `--douyin` | vertical layout clear of the app's top bar, button rail and caption zone |
+| `--big-captions` | Douyin-style 50 px captions with no bar, a paper halo and the keyword in vermilion — readable with the sound off |
 | `--carousel` | one clean image per scene (vertical, no caption) for a picture post |
 | `--mood calm\|warm\|bright\|tense` | synthesize the backing track in this mood instead of the bundled guqin |
 | `--voice` | edge-tts voice; `zh-CN-YunyangNeural` (default), `zh-CN-XiaoxiaoNeural` |

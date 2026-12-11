@@ -118,10 +118,13 @@ async function withDeck(input, fn) {
 
 // Stills show each scene's last sentence as a caption, so captions can be checked against the layout.
 // With --clean the caption is hidden instead: one image per scene for a 公众号 / 小红书 picture post.
+// Either way, before each shot the opaque elements' boxes are compared: text over text, a panel over the figure,
+// the title over a node — the class of bug that only a human looking at stills used to catch.
 async function stills({ page, scenes, shot, failed }, dir, clean = false) {
   if (clean) await page.addStyleTag({ content: ".ve-caption{display:none!important}" });
   // A fresh, uniquely named folder per run: no stale files, no clash with another run.
   const part = mkdtempSync(`${dir}.partial-`);
+  const layout = [];
   try {
     let t = 0;
     for (const [i, s] of scenes.entries()) {
@@ -131,6 +134,7 @@ async function stills({ page, scenes, shot, failed }, dir, clean = false) {
       }
       await page.evaluate((t) => __ve.tick(t), t += 3000);
       failed();
+      for (const w of await page.evaluate(layoutOverlaps, i)) layout.push(`scene ${i + 1}: ${w}`);
       writeFileSync(join(part, `scene-${String(i + 1).padStart(2, "0")}.png`), await shot("png"));
     }
     // Replace the previous stills only once every new one exists.
@@ -140,6 +144,49 @@ async function stills({ page, scenes, shot, failed }, dir, clean = false) {
     rmSync(part, { recursive: true, force: true });
   }
   console.log(`wrote ${scenes.length} stills to ${dir}`);
+  for (const w of layout) console.error(`WARN  layout ${w}`);
+  if (layout.length) console.error(`lint: ${layout.length} layout overlaps (look at the stills before rendering)`);
+}
+
+// Runs in the page. Compares the ink, not the containers: the text's own box (a Range over the glyphs), each drawn
+// node of a diagram, the content of a custom scene. A 600 px figure container legitimately sits under the title;
+// the top node of the figure does not.
+function layoutOverlaps(i) {
+  const sec = document.querySelectorAll("section[data-say]")[i];
+  const items = [];
+  const visible = (el) => {
+    const cs = getComputedStyle(el);
+    return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) >= 0.5;
+  };
+  const push = (r, name, el) => { if (r && r.width >= 12 && r.height >= 12) items.push({ r, name, el }); };
+  const textRect = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
+  const label = (el) => (el.id ? `#${el.id}` : el.classList[0] ? `.${el.classList[0]}` : el.tagName.toLowerCase()) + (el.innerText ? ` «${el.innerText.trim().slice(0, 10)}»` : "");
+  const solid = (el) => { const cs = getComputedStyle(el); return (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)") || parseFloat(cs.borderTopWidth) > 0; };   // a filled or bordered box is ink, not a container
+  const ink = (el) => push(solid(el) ? el.getBoundingClientRect() : textRect(el), label(el), el);
+  for (const el of sec.querySelectorAll("h2, .kicker, .col > *, table td, table th")) if (visible(el)) ink(el);
+  const cap = document.querySelector(".ve-caption");
+  if (cap && visible(cap)) push(cap.getBoundingClientRect(), ".ve-caption", cap);
+  const custom = sec.querySelector(".fig.custom");
+  if (custom) {   // whatever the agent wrote: text leaves by their glyphs, filled or bordered boxes and graphics by their box
+    for (const el of custom.querySelectorAll("*")) {
+      if (!visible(el) || el.tagName === "STYLE" || el.tagName === "SCRIPT") continue;
+      const leaf = ![...el.children].some((c) => c.innerText && c.innerText.trim());
+      if (leaf && el.innerText && el.innerText.trim()) ink(el);
+      else if (el.matches("img, svg, canvas, video, hr") || solid(el)) push(el.getBoundingClientRect(), label(el), el);
+    }
+  }
+  const fig = document.getElementById("fig");
+  if (fig && !fig.classList.contains("ghost") && visible(fig) && !custom) {
+    for (const el of fig.querySelectorAll(".n, .edge, .arrow")) if (visible(el)) push(el.getBoundingClientRect(), label(el), el);
+  }
+  const out = [];
+  for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
+    const A = items[a], B = items[b];
+    if (A.el.contains(B.el) || B.el.contains(A.el)) continue;                 // a block and its own child
+    const w = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left), h = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
+    if (w >= 12 && h >= 12) out.push(`${A.name} × ${B.name} (${Math.round(w)}×${Math.round(h)} px)`);   // a sliver is a bounding-box corner, not ink
+  }
+  return out;
 }
 
 // The cover is scene 1 played to the end with no caption and a larger title: what the feed shows.

@@ -1,5 +1,7 @@
 # explainer-video
 
+[![test](https://github.com/mojianjjun/explainer-video/actions/workflows/test.yml/badge.svg)](https://github.com/mojianjjun/explainer-video/actions/workflows/test.yml)
+
 **把一个知识点做成一条 60 秒的讲解视频：写好分镜（或一段解说词），一条命令出片。** 画面是程序画的（关系图、表格、文字卡），配音是免费的 edge-tts，字幕烧进去，背景音乐在人声下自动压低；横版、竖版、封面、图文卡一次出齐，还有三道用数字说话的质量检查。20 个脚本，约 2,500 行，MIT。不用服务器、不用 API key、不用摄像头。
 
 **Turn one idea into a 60-second animated explainer: write a storyboard (or just the narration), run one command.** Diagrams, tables and text cards drawn by code; free edge-tts voice; burned-in captions; music that ducks under speech; landscape, vertical, a cover and a picture post in one run — and three gates that check the film with numbers.
@@ -55,16 +57,18 @@ out/film-cover.png           横版封面：第一幕、大标题、无字幕
 out/film-vertical-cover.png  竖版封面
 out/film-carousel/           每幕一张去字幕的图，公众号 / 小红书用
 out/film.srt                 字幕
+out/film.publish.txt         标题、话题、"发布时勾选 AI 生成"的提醒
 out/drafts/film/             剪映草稿：画面按场切段，配音字幕逐句成段
 out/film.sheet.jpg           联系表：9 帧一眼看全片
 ```
 
-三道检查随之打印：
+四道检查随之打印（横竖两条并行渲染，一条 60 秒的片约 4 分半）：
 
 ```
 lint: 0 errors, 1 warnings              分镜结构、规则、垃圾片特征
+layout: 0 overlaps                      文字压图、面板压字幕——每幕静帧前查墨迹
 look.py: frames that move 26.9%         死帧：最长静止不超过 2 秒
-verify.py: 0 of 7 lines below 75%       配音和原稿逐音节对上
+verify.py: 0 of 7 lines below 75%       配音和原稿逐音节对上；有疑问的句子音频在 check/
 ```
 
 ## 它取了哪些项目的长处 / Where the ideas come from
@@ -137,11 +141,12 @@ scripts/narrate.py        plain narration → storyboard (title from the first l
 scripts/story.py          graph.json + claims.json → storyboard skeleton (lints itself)
 scripts/jianying.py       finished run → editable 剪映 draft
 scripts/srt.py            cues → .srt
+scripts/publish.py        title, topics, the AI-content declaration reminder → .publish.txt
 scripts/snapshot.py       storyboard history: a copy whenever its content changes
 scripts/reference.py      read any film's rhythm; compare two
 scripts/music.py          synthesize a backing track in a mood (calm / warm / bright / tense)
 scripts/batch.py          a folder of storyboards as one series; resumable; report
-scripts/make.sh doctor.sh selftest.py
+scripts/make.sh doctor.sh selftest.py test-layout.sh
 assets/deck.css deck.js   the look and the motion (GSAP, vendored)
 assets/examples/          hello.json (minimal), yiwu-jiang-yiwu.json (full)
 references/               shots.md (12 recipes), storyboard.md, checklist.md, design.md
