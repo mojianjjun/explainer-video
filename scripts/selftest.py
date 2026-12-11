@@ -192,6 +192,21 @@ class Scripts(unittest.TestCase):
             self.assertEqual(v["第二句话换个人念"], {"rate": "-8%", "voice": "zh-CN-YunjianNeural"})   # the named voice carries its own pace
             self.assertNotIn("第三句话默认念法", v)                                           # nothing special, nothing written
 
+    def test_story_episode_joins_a_series(self):
+        import subprocess, sys, tempfile, os, json as J
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp); (tmp / "ep").mkdir()
+            (tmp / "series.json").write_text(J.dumps({"book": "测试书", "episodes": [
+                {"n": 1, "title": "第一节 道", "part": "第一篇 上古", "pages": [9, 9], "dir": "001-道"},
+                {"n": 2, "title": "第二节 阴阳", "part": "第一篇 上古", "pages": [10, 11], "dir": "002-阴阳"}]}, ensure_ascii=False), encoding="utf-8")
+            g = HERE.parent / "assets/examples/xiangsheng-graph.json"; c = HERE.parent / "assets/examples/xiangsheng-claims.json"
+            r = subprocess.run([sys.executable, str(HERE / "story.py"), str(g), str(c), "-o", str(tmp / "ep/story.json"), "--episode", "1", "--series", "../series.json", "--no-lint"], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            st = J.loads((tmp / "ep/story.json").read_text(encoding="utf-8"))
+            self.assertEqual(st["scenes"][0]["kicker"], "《测试书》第1节 · 第一篇 上古")   # the hook names the section
+            self.assertTrue(st["scenes"][-1]["panel"][-1]["text"].endswith("下一节：第二节 阴阳"))   # the close says what is next
+            self.assertEqual(st["cast"], "../cast.json"); self.assertEqual(st["episode"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

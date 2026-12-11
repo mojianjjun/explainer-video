@@ -21,6 +21,8 @@ TYPES_CN = {"restrains": "克", "harms": "伤", "leads_to": "致", "generates": 
 ap = argparse.ArgumentParser()
 ap.add_argument("graph"); ap.add_argument("claims"); ap.add_argument("-o", "--out", default="story.json")
 ap.add_argument("--no-lint", action="store_true")
+ap.add_argument("--episode", type=int, help="this graph is episode N of a series made by book.py plan")
+ap.add_argument("--series", default="series.json", help="the series.json from book.py plan (one level up from the episode folder)")
 a = ap.parse_args()
 G = json.loads(pathlib.Path(a.graph).read_text(encoding="utf-8"))
 C = json.loads(pathlib.Path(a.claims).read_text(encoding="utf-8"))
@@ -63,12 +65,13 @@ def scene_map():
     c = C[G["map"]]
     return {"kind": "diagram", "kicker": "先认位置", "title": c["title"], "say": say_of(G["map"]),
             "d": {"base": "dim", "skeleton": True, "stagger": 0.2, "highlight": [{"nodes": [n["id"] for n in nodes], "b": 1}]},
-            "panel": c.get("panel") or [{"t": "lead", "text": "　".join(f'{n.get("sub", "").split("·")[-1] or n["label"]}{n["label"]}' for n in nodes)}]}
+            "panel": c.get("panel") or [{"t": "lead", "text": "　".join((n.get("sub", "").split("·")[-1] + n["label"]) if n.get("sub") else n["label"] for n in nodes)}]}
 
 def scene_edge(e, i):
     c = C[e["claim"]]; s, t = N[e["from"]], N[e["to"]]
     kind, flow = EDGE_STYLE[e["type"]]
-    arrow = f'{s["label"]}（{s.get("sub", "")}）→ {t["label"]}（{t.get("sub", "")}）'
+    name = lambda n: f'{n["label"]}（{n["sub"]}）' if n.get("sub") else n["label"]
+    arrow = f'{name(s)} → {name(t)}'
     panel = c.get("panel") or [{"t": "term", "text": c.get("term", c["title"])},
                                {"t": "rel", "text": arrow + "\n" + (e.get("note") or TYPES_CN.get(e["type"], ""))},
                                *( [{"t": "note", "text": c["action"], "b": 2}] if c.get("action") else [] )]
@@ -96,6 +99,19 @@ story = {
 thin = [e for e in story["edges"] if e["kind"] == "thin"]
 for k, e in enumerate(thin):
     if "curve" not in e and len(thin) >= 5: e["curve"] = 60 if k % 2 == 0 else -60
+
+# One episode of a series (book.py plan): the hook says which section, the close says what comes next, the cast is shared.
+if a.episode:
+    sp = pathlib.Path(a.series)
+    if not sp.exists(): sp = pathlib.Path(a.out).resolve().parent / a.series     # relative to the episode folder, not the shell
+    S = json.loads(sp.read_text(encoding="utf-8"))
+    ep = next((e for e in S["episodes"] if e["n"] == a.episode), None)
+    if not ep: raise SystemExit(f"episode {a.episode} is not in {a.series}")
+    story["scenes"][0]["kicker"] = f"《{S['book']}》第{ep['n']}节 · {ep['part']}".rstrip(" ·")
+    nxt = next((e for e in S["episodes"] if e["n"] == ep["n"] + 1), None)
+    note = story["scenes"][-1]["panel"][-1]
+    note["text"] = (note["text"] + "\n" if note.get("text") else "") + (f"下一节：{nxt['title']}" if nxt else "本系列到这一节完")
+    story["cast"], story["episode"], story["series"] = "../cast.json", ep["n"], S["book"]
 
 out = pathlib.Path(a.out)
 out.write_text(json.dumps(story, ensure_ascii=False, indent=1), encoding="utf-8")

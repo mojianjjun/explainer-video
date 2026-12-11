@@ -7,18 +7,27 @@ duration, share of moving frames, longest still run, voice lines verified. (ViMa
 production grade: a 365-episode series is a batch, not 365 commands.)"""
 import argparse, json, pathlib, re, subprocess, sys, time
 
-ap = argparse.ArgumentParser(); ap.add_argument("stories"); ap.add_argument("outdir")
+ap = argparse.ArgumentParser(); ap.add_argument("stories"); ap.add_argument("outdir", nargs="?", default=None, help="一季模式（目录里有 series.json）下每一集出在自己的文件夹里，不用给")
 ap.add_argument("--voice"); ap.add_argument("--mood"); ap.add_argument("--force", action="store_true")
-ap.add_argument("--douyin", action="store_true"); ap.add_argument("--carousel", action="store_true"); ap.add_argument("--jianying", action="store_true")
+ap.add_argument("--douyin", action="store_true"); ap.add_argument("--carousel", action="store_true"); ap.add_argument("--jianying", action="store_true"); ap.add_argument("--watermark")
 ap.add_argument("rest", nargs="*", help="further make.sh options after --")
 a = ap.parse_args()
 S = pathlib.Path(__file__).resolve().parent
-stories = sorted(p for p in pathlib.Path(a.stories).glob("*.json") if not p.name.endswith(("-graph.json", "-claims.json")))
+root = pathlib.Path(a.stories)
+if (root / "series.json").exists():   # a series from book.py plan: each episode folder holds its own story.json
+    ser = json.load(open(root / "series.json", encoding="utf-8"))
+    stories = [root / e["dir"] / "story.json" for e in ser["episodes"] if (root / e["dir"] / "story.json").exists()]
+    todo = len(ser["episodes"]) - len(stories)
+    if todo: print(f"{ser['book']}：{len(stories)} 集有分镜，{todo} 集还只有原文（book.py next {root}）", file=sys.stderr)
+else:
+    stories = sorted(p for p in root.glob("*.json") if not p.name.endswith(("-graph.json", "-claims.json")))
 if not stories: sys.exit(f"no storyboards in {a.stories}")
-opts = ["--douyin"] * a.douyin + ["--carousel"] * a.carousel + ["--jianying"] * a.jianying + (["--voice", a.voice] if a.voice else []) + (["--mood", a.mood] if a.mood else []) + a.rest
+opts = ["--douyin"] * a.douyin + ["--carousel"] * a.carousel + ["--jianying"] * a.jianying + (["--watermark", a.watermark] if a.watermark else []) + (["--voice", a.voice] if a.voice else []) + (["--mood", a.mood] if a.mood else []) + a.rest
 rows, t_all = [], time.time()
 for p in stories:
-    name = p.stem; out = pathlib.Path(a.outdir) / name; film = out / f"{name}.mp4"
+    name = p.parent.name if (root / "series.json").exists() and p.parent != root else p.stem
+    out = p.parent if (root / "series.json").exists() and p.parent != root else pathlib.Path(a.outdir or root / "out") / name
+    film = out / f"{name}.mp4"
     if film.exists() and not a.force: print(f"skip   {name} (done)"); rows.append({"name": name, "skipped": True}); continue
     print(f"render {name} …", flush=True); t0 = time.time()
     r = subprocess.run(["bash", str(S / "make.sh"), str(p), str(out), "--name", name, *opts], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -35,5 +44,5 @@ for r in rows:
     print(f"{r['name']:24}{r['minutes']:>5}{r['moving_pct'] + '%':>8}{r['longest_still_s']:>9}  {r['g2']:5}{r['verify']:>8}")
 done = [r for r in rows if r.get("ok") is not None]
 print(f"\n{sum(r['ok'] for r in done)} rendered, {sum(not r['ok'] for r in done)} failed, {sum(r.get('skipped', False) for r in rows)} skipped, {(time.time() - t_all) / 60:.1f} min")
-pathlib.Path(a.outdir, "batch-report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+pathlib.Path(a.outdir or (root if (root / "series.json").exists() else root / "out"), "batch-report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
 sys.exit(1 if any(not r["ok"] for r in done) else 0)

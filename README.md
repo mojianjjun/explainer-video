@@ -26,7 +26,7 @@ It is a skill file for coding agents (Claude Code, Codex, Cursor…) and a stand
 ## 什么场景 / When to use it
 
 - **知识讲解短视频**：一个概念、一个原理、一组关系——"五种情绪怎么互相制约"、"为什么久坐伤脾"、"MCP 是什么"。一条片讲一件事，60 秒，前三秒给钩子。
-- **一本书 / 一门课 → 一个系列**：一节书、一个知识点一条片。`extract.md` 教 agent 从原文提取节点和关系（去重、别名），`story.py` 生成分镜骨架，`batch.py` 把一季批量出完，`cast.json` 让第 3 集和第 47 集的同一个角色长得一样。
+- **一本书 / 一门课 → 一个系列**：`book.py` 解析目录、按节切出原文排成一季，`book.py next` 一集一集递给 agent，`extract.md` 教它从原文提取节点和关系（去重、别名），`story.py --episode` 生成分镜并接进季（钩子标节、结尾写下一节），`batch.py` 把有分镜的集批量出完，`cast.json` 让第 3 集和第 47 集的同一个角色长得一样。实测：两册《黄帝内经》→ 267 集。
 - **一条片多种形态**：抖音竖版、视频号横版、公众号 / 小红书图文（每幕一张干净图）、字幕文件、进剪映精修——同一份分镜。
 - **只有一段解说词**：`make.sh 解说词.txt`，段落变场景、句子变字幕，标题从第一句推。
 - **对标**：拿一条竞品片和自己的比节奏——切点、镜头长度、每 10 秒变化几次。
@@ -138,7 +138,8 @@ scripts/render.mjs        HTML → MP4 / 静帧 / 封面 / 台词行（vendor/dr
 scripts/tts.py mix.py     edge-tts 配音（逐句归一、多音字、第二声部）；音乐压低、推近音效、两遍响度
 scripts/look.py verify.py shots.py    死帧；配音对原稿；联系表
 scripts/narrate.py        纯解说词 → 分镜（标题取第一句）
-scripts/story.py          graph.json + claims.json → 分镜骨架（自带 lint）
+scripts/book.py           一本书 → 一季：解析目录、按节切原文、排队列（plan / status / next）
+scripts/story.py          graph.json + claims.json → 分镜骨架（自带 lint；--episode 接进一季）
 scripts/jianying.py       成品 → 可编辑的剪映草稿
 scripts/srt.py            时间点 → .srt
 scripts/publish.py        标题、话题、AI 内容声明提醒 → .publish.txt
@@ -151,7 +152,7 @@ scripts/make.sh doctor.sh selftest.py test-layout.sh   一条命令 / 环境检�
 assets/deck.css deck.js   外观和动效（GSAP，随包）
 assets/examples/          hello.json（最小）、yiwu-jiang-yiwu.json（完整：五色、边标、第二声部）、broken/（版式闸门的坏夹具）
 assets/pronounce.json    中医常见多音字的同音替身，可按分镜追加
-references/               shots.md（12 个配方）、extract.md、storyboard.md、checklist.md、design.md
+references/               shots.md（12 个配方）、extract.md、book.md（一本书到一季）、storyboard.md、checklist.md、design.md
 ```
 
 ## 不适用 / Not for

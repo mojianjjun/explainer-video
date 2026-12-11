@@ -29,6 +29,12 @@ bash scripts/make.sh narration.txt out --name film --douyin
 # 3. 一个文件夹当一个系列：共用音色、布局、配乐；可续跑；末尾出报告
 python3 scripts/batch.py stories/ out --douyin --mood calm --carousel
 
+# 3b. 一本书拆成连续剧集：排计划 → 逐集写图 → 整季出片（references/book.md）
+python3 scripts/book.py plan 上册.pdf 下册.pdf 输出目录/ --title "书名"   # 解析目录，按节切原文，排成一季
+python3 scripts/book.py next 输出目录/                                # 下一集的原文；按 extract.md 写 graph + claims
+python3 scripts/story.py graph.json claims.json -o story.json --episode N --series ../series.json
+python3 scripts/batch.py 输出目录/ --douyin --carousel                 # 只渲有分镜的集，可续跑
+
 # 4. 读一条对标片的节奏，和自己的并排比
 python3 scripts/reference.py theirs.mp4 out/film.mp4
 
@@ -43,6 +49,7 @@ python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.t
 ## 怎么写
 
 - **先从原文到图**：`references/extract.md`——读一节书或一份稿，写 `graph.json`（3–7 个节点，带**别名**，有类型的边，顺序）和 `claims.json`（每个特写说什么），然后 `scripts/story.py graph.json claims.json -o story.json` 生成骨架：钩子 → 认位置 → 逐条推近 → 出处收尾，自带 lint。**去重**：怒 / 愤怒 / 生气 是一个节点带别名；lint 和 `@` 都认别名。
+- **一本书 → 一季**：`references/book.md`。`book.py plan` 从目录页排出一集一节的原文件夹；`book.py next` 给 agent 读下一集；`story.py --episode N` 把钩子标上"第 N 节"、结尾写"下一节"、角色表指向共用的 `cast.json`；`batch.py` 整季出片。**一集讲一节里的一个道理**，不是把一节念一遍。注解本里原文可引（公有领域），讲者的解释只能学不能抄。
 - **镜头库** `references/shots.md`：十二个命名配方（钩子卡、经文卡、认位置、推近一对、链式、表格逐行、数字滚动、时间线、对照、循环、因果链、出处收尾），每条有可复制的片段。走法：钩子 → 认位置 → 两三个推近 → 出处。
 - **格式** `references/storyboard.md`；**规则** `references/checklist.md`；**为什么这样设计** `references/design.md`。
 - **`@名` 点亮节点**。写 `@生气 的时候，想一件 @难过 的事`——`@` 去掉，这个词成为字幕关键词，对应的节点（怒、悲）在这一拍亮起。任何别名都行。`@` 到不存在的名字会提示。
