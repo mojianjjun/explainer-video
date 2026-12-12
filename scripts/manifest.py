@@ -5,7 +5,7 @@
 import argparse, datetime, hashlib, json, pathlib, sys
 
 ap = argparse.ArgumentParser(); ap.add_argument("story"); ap.add_argument("out")
-for k in ("voice", "douyin", "big-captions", "carousel", "watermark", "bgm", "mood", "jianying", "vertical", "extra"): ap.add_argument(f"--{k}", default="")
+for k in ("voice", "douyin", "big-captions", "theme", "carousel", "watermark", "bgm", "mood", "jianying", "vertical", "extra"): ap.add_argument(f"--{k}", default="")
 a = ap.parse_args()
 story = pathlib.Path(a.story); out = pathlib.Path(a.out)
 try: S = json.loads(story.read_text(encoding="utf-8"))

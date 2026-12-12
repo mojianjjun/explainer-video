@@ -30,5 +30,5 @@ for c in "$VE_CHROME" "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chro
 done
 [ -n "$chrome" ] && ok "chromium ($chrome)" || echo "note  no Chromium found (only needed to render): npx playwright-core install chromium, or set VE_CHROME=/path/to/chrome"
 fc-list :lang=zh 2>/dev/null | grep -q . && ok "CJK fonts" || echo "note  no CJK font: install fonts-noto-cjk"
-[ $miss -eq 0 ] && echo "ready" || echo "fix the MISSING items first"
+[ $miss -eq 0 ] && echo "ready   改过引擎跑 node scripts/test-deck.mjs，改过版式跑 bash scripts/test-layout.sh" || echo "fix the MISSING items first"
 exit $miss

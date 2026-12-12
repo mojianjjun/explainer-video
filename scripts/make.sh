@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # One storyboard JSON (or a plain narration .txt with --title) in, two finished films out: landscape and vertical
 # (9:16), narrated, captioned, with music and sound effects, a cover each, and three gates (lint, dead frames, voice).
-#   make.sh story.json outdir [--name film] [--voice zh-CN-YunyangNeural] [--douyin] [--big-captions] [--jianying]
+#   make.sh story.json outdir [--name film] [--voice zh-CN-YunyangNeural] [--douyin] [--big-captions] [--theme night] [--jianying]
 #                         [--bgm file] [--no-vertical] [--no-music] [--no-sfx] [--music-db -20]
 #   --jianying also writes an editable 剪映 draft (picture cut per scene, one voice clip and caption per line, music)
 #   --watermark 文字   puts the account name in the corner of --carousel images (小红书 / 公众号)
 set -euo pipefail
 S="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 story="$(readlink -f "$1")"; outdir="$2"; shift 2
-name="film"; name_title=""; voice="zh-CN-YunyangNeural"; bgm=""; mood=""; vertical=1; douyin=""; big=""; jianying=""; carousel=""; watermark=""; extra=()
+name="film"; name_title=""; voice="zh-CN-YunyangNeural"; bgm=""; mood=""; vertical=1; douyin=""; big=""; theme=""; jianying=""; carousel=""; watermark=""; extra=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) name="$2"; shift 2;; --title) name_title="$2"; shift 2;; --voice) voice="$2"; shift 2;; --bgm) bgm="$2"; shift 2;;
-    --mood) mood="$2"; shift 2;; --no-vertical) vertical=0; shift;; --douyin) douyin="--douyin"; shift;; --big-captions) big="--big-captions"; shift;;
+    --mood) mood="$2"; shift 2;; --no-vertical) vertical=0; shift;; --douyin) douyin="--douyin"; shift;; --big-captions) big="--big-captions"; shift;; --theme) theme="--theme=$2"; shift 2;;
     --jianying) jianying=1; shift;; --carousel) carousel=1; shift;; --watermark) watermark="$2"; shift 2;;
     --no-music|--no-sfx) extra+=("$1"); shift;;
     --music-db) extra+=("$1" "$2"); shift 2;;
@@ -34,15 +34,15 @@ export_draft() {   # $1 = raw mp4, $2 = draft name; the films are done by now, s
       || echo "note  剪映 draft not written (see above); the films are unaffected"
   else echo "note  剪映 draft skipped: pip install pyJianYingDraft"; fi
 }
-python3 "$S/build.py" "$story" --lint --vertical $big   # errors stop here; warnings are printed and the film goes on
-python3 "$S/build.py" "$story" "$name.src.html" $big --pronounce "$name.pronounce.json" --voices "$name.voices.json"
+python3 "$S/build.py" "$story" --lint --vertical $big $theme   # errors stop here; warnings are printed and the film goes on
+python3 "$S/build.py" "$story" "$name.src.html" $big $theme --pronounce "$name.pronounce.json" --voices "$name.voices.json"
 node "$S/vendor/render.mjs" "$name.src.html" --stills 2>&1 >/dev/null | grep -E 'WARN|lint' || true   # layout gate: opaque boxes must not overlap (see the stills)
 [ -n "${EV_VLM_API_KEY:-}" ] && python3 "$S/review.py" "$name.src.stills" || echo "note  review skipped: no EV_VLM_* — look at $name.src.stills yourself"
 node "$S/vendor/render.mjs" "$name.src.html" --cover >/dev/null && mv "$name.src.cover.png" "$name-cover.png"   # feed thumbnail: scene 1, big title, no caption
 node "$S/vendor/render.mjs" "$name.src.html" --lines > "$name.lines.tsv"
 python3 "$S/tts.py" "$name.lines.tsv" "$name.clips" --voice "$voice" --pronounce "$name.pronounce.json" --voices "$name.voices.json"
 if [ "$vertical" = 1 ]; then   # the vertical deck shares the clips, so it is built once the voice exists, then both films render at once
-  python3 "$S/build.py" "$story" "$name.v.src.html" --vertical $douyin $big
+  python3 "$S/build.py" "$story" "$name.v.src.html" --vertical $douyin $big $theme
   node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --stills 2>&1 >/dev/null | grep -E 'WARN|lint' | sed 's/^/vertical /' || true
   [ -n "${EV_VLM_API_KEY:-}" ] && python3 "$S/review.py" "$name.v.src.stills" | sed 's/^/vertical /' || true
   node "$S/vendor/render.mjs" "$name.v.src.html" --vertical --cover >/dev/null && mv "$name.v.src.cover.png" "$name-vertical-cover.png"
@@ -74,6 +74,6 @@ if [ "$vertical" = 1 ] && [ -n "$carousel" ]; then   # one clean image per scene
 fi
 python3 "$S/publish.py" "$story" "$name.publish.txt"   # title, topics, and the AI-content declaration reminder
 [ -n "$jianying" ] && { export_draft "$name.raw.mp4" "$name"; [ "$vertical" = 1 ] && export_draft "$name.v.raw.mp4" "$name-vertical"; true; }
-python3 "$S/manifest.py" "$story" "$name.manifest.json" --voice "$voice" --douyin="${douyin:-}" --big-captions="${big:-}" --carousel="${carousel:-}" --watermark="${watermark:-}" --bgm="${bgm:-}" --mood="${mood:-}" --jianying="${jianying:-}" --vertical="$vertical" --extra="${extra[*]-}"   # the decisions behind this film, for a rerun or an audit
+python3 "$S/manifest.py" "$story" "$name.manifest.json" --voice "$voice" --douyin="${douyin:-}" --big-captions="${big:-}" --theme="${theme#--theme=}" --carousel="${carousel:-}" --watermark="${watermark:-}" --bgm="${bgm:-}" --mood="${mood:-}" --jianying="${jianying:-}" --vertical="$vertical" --extra="${extra[*]-}"   # the decisions behind this film, for a rerun or an audit
 rm -f "$name.raw.mp4" "$name.v.raw.mp4"
 if [ "$vertical" = 1 ]; then echo "done: $outdir/$name.mp4 and $name-vertical.mp4"; else echo "done: $outdir/$name.mp4"; fi

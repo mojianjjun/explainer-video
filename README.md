@@ -152,8 +152,10 @@ scripts/reference.py      read any film's rhythm; compare two
 scripts/music.py          按情绪合成配乐（calm / warm / bright / tense）——兜底用
 scripts/bgm_pick.py        真曲候选客观初筛：频谱重心、低频占比、密度、响度
 scripts/batch.py          一个文件夹当一个系列；可续跑；出报告
+scripts/test-deck.mjs     引擎的行为测试（13 条，拨虚拟时钟读样式）
 scripts/make.sh doctor.sh selftest.py test-layout.sh   一条命令 / 环境检查 / 单测 / 版式闸门测试
-assets/deck.css deck.js   外观和动效（GSAP，随包）
+assets/deck.css deck.js   外观和动效（GSAP，随包）；两套配色：宣纸、墨夜（--theme night）
+assets/vendor/icons.js    67 个 Lucide 图标（ISC），节点写 icon 字段即用
 assets/examples/          hello.json（最小）、yiwu-jiang-yiwu.json（完整：五色、边标、第二声部）、broken/（版式闸门的坏夹具）
 assets/pronounce.json    中医常见多音字的同音替身，可按分镜追加
 references/               shots.md（12 个配方）、extract.md、book.md（一本书到一季）、storyboard.md、checklist.md、design.md

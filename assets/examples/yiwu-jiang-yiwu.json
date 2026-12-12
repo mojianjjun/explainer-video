@@ -7,11 +7,11 @@
   "width": 640,
   "height": 640,
   "nodes": [
-    { "id": "huo", "x": 320,   "y": 131,   "label": "喜", "aliases": ["高兴", "得意"], "sub": "心·火", "color": "#B5382A" },
-    { "id": "tu",  "x": 516.8, "y": 274,   "label": "思", "aliases": ["思虑", "想"], "sub": "脾·土", "color": "#B07D2A" },
-    { "id": "jin", "x": 441.7, "y": 505.5, "label": "悲", "aliases": ["悲伤", "难过", "伤心"], "sub": "肺·金", "color": "#6E7B8B" },
-    { "id": "shui","x": 198.3, "y": 505.5, "label": "恐", "aliases": ["害怕", "恐惧"], "sub": "肾·水", "color": "#2F4858" },
-    { "id": "mu",  "x": 123.2, "y": 274,   "label": "怒", "aliases": ["愤怒", "生气", "发火"], "sub": "肝·木", "color": "#3B6E4F" }
+    { "id": "huo", "x": 320,   "y": 131,   "label": "喜", "aliases": ["高兴", "得意"], "sub": "心·火", "color": "#B5382A", "icon": "sun" },
+    { "id": "tu",  "x": 516.8, "y": 274,   "label": "思", "aliases": ["思虑", "想"], "sub": "脾·土", "color": "#B07D2A", "icon": "brain" },
+    { "id": "jin", "x": 441.7, "y": 505.5, "label": "悲", "aliases": ["悲伤", "难过", "伤心"], "sub": "肺·金", "color": "#6E7B8B", "icon": "cloud-rain" },
+    { "id": "shui","x": 198.3, "y": 505.5, "label": "恐", "aliases": ["害怕", "恐惧"], "sub": "肾·水", "color": "#2F4858", "icon": "alert-triangle" },
+    { "id": "mu",  "x": 123.2, "y": 274,   "label": "怒", "aliases": ["愤怒", "生气", "发火"], "sub": "肝·木", "color": "#3B6E4F", "icon": "flame" }
   ],
   "edges": [
     { "id": "k_mu_tu",   "from": "mu",   "to": "tu",   "kind": "thin", "label": "克" },

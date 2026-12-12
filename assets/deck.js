@@ -1,9 +1,11 @@
 const S = window.__STORY__;
 if (window.gsap) {
   gsap.ticker.lagSmoothing(0);  // the renderer's virtual clock is the only time source
-  // Ambient background: a warm light and a cool ink-wash drift across the paper for the whole film.
-  gsap.to(".wash .w1", { x: 460, y: 300, duration: 26, ease: "sine.inOut", yoyo: true, repeat: -1 });
-  gsap.to(".wash .w2", { x: -420, y: -260, duration: 34, ease: "sine.inOut", yoyo: true, repeat: -1 });
+  // Ambient background: a warm light and a cool ink-wash drift across the paper for the whole film. 9 s and 11 s,
+  // measured: at 26/34 s the drift is invisible (look.py: 23% moving frames, 1.3 s still); at 9/11 s a held
+  // text scene reads 59% moving, 0.9 s still. The ghost's breathing does not register at any amplitude.
+  gsap.to(".wash .w1", { x: 460, y: 300, duration: 9, ease: "sine.inOut", yoyo: true, repeat: -1 });
+  gsap.to(".wash .w2", { x: -420, y: -260, duration: 11, ease: "sine.inOut", yoyo: true, repeat: -1 });
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const NS = 'http://www.w3.org/2000/svg';
@@ -58,7 +60,13 @@ function build(cfg) {
     if (n.color) g.style.setProperty('--accent', n.color);   // a node may carry its own colour (五行: 木青 火赤 土黄 金白 水黑); highlight and fill follow it
     const halo = mk2(g, 'circle', { cx: n.x, cy: n.y, r: R + 2 }, 'halo');
     mk2(g, 'circle', { cx: n.x, cy: n.y, r: R }, '');
-    mk2(g, 'text', { x: n.x, y: n.y + (n.sub ? 9 : 12) }, 'l1').textContent = n.label;
+    // An icon (Lucide, vendored) sits in the upper half of the circle and the label drops below it.
+    const icon = window.ICONS && window.ICONS[n.icon];
+    if (icon) {
+      const s = Math.min(1.25, 30 / 24), ig = mk2(g, 'g', { transform: `translate(${n.x - 12 * s} ${n.y - (n.sub ? 30 : 26) - 12 * s}) scale(${s})`, 'fill': 'none', 'stroke': 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, 'ic');
+      ig.innerHTML = icon;
+    }
+    mk2(g, 'text', { x: n.x, y: n.y + (icon ? (n.sub ? 20 : 24) : n.sub ? 9 : 12) }, 'l1').textContent = n.label;
     if (n.sub) mk2(g, 'text', { x: n.x, y: n.y + R + 28 }, 'l2').textContent = n.sub;
     F.nodes[n.id] = { g, halo, ...n };
   }
@@ -157,7 +165,10 @@ function motion(scene, hl, fill, d) {
     fresh(hl.nodes, PREV.nodes).forEach((id, i) => {
       const n = F.nodes[id];
       // Arrive by decelerating from oversize; no spring, nothing grows from zero (the same measurements).
-      if (n) gsap.fromTo(n.g, { scale: 1.08 }, { scale: 1, duration: 0.45, ease: 'power2.out', delay: i * gap, svgOrigin: `${n.x} ${n.y}` });
+      // transformOrigin, not svgOrigin, and smoothOrigin off: svgOrigin computed against a getCTM that cannot
+      // see the view group's CSS transform, and smoothOrigin kept its x/y compensation after the tween — either
+      // way every lit node ended 3.5 px off its place for good.
+      if (n) gsap.fromTo(n.g, { scale: 1.08 }, { scale: 1, duration: 0.45, ease: 'power2.out', delay: i * gap, transformOrigin: '50% 50%', smoothOrigin: false });
     });
   }
   PREV.scene = scene; PREV.nodes = hl.nodes; PREV.edges = hl.edges; PREV.fill = fill;

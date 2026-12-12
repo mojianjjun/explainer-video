@@ -72,6 +72,10 @@ python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.t
 - 渲完看静帧：设了 `EV_VLM_BASE_URL / EV_VLM_API_KEY / EV_VLM_MODEL`（OpenAI 兼容的看图接口，z.ai 的 glm-5.3-flash 可用）时 `review.py` 让模型逐帧审——**字幕盖住文字、文字压图、右栏挤成孤字、字幕折行剩一个字**，这些脚本闸门看不见的它看得见。make.sh 自动跑，只报告不拦。没设就自己看 `*.src.stills/`。
 - 每条片带一份 `film.manifest.json`：用的哪份分镜（哈希）、什么参数、什么时候做的、有哪些产物——重跑可复现，出问题能追溯。
 
+## 改了引擎之后
+
+`node scripts/test-deck.mjs`（13 条：推近、别名点亮、五色、描入、落定、退场、字幕、抖音区、背景光、图标、主题）、`bash scripts/test-layout.sh`（版式闸门的坏夹具）、`python3 scripts/selftest.py`（lint、`@`、story、narrate、say、manifest）。三个都过再提交。前两个要 Chrome，CI 只跑第三个。
+
 ## 闸门（make.sh 自动跑）
 
 | 闸门 | 抓什么 |
@@ -92,6 +96,7 @@ python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.t
 |---|---|
 | `--douyin` | 竖版布局，避开顶栏、按钮列和字幕区 |
 | `--big-captions` | 抖音式 50px 大字幕，无黑条，纸色光晕，关键词朱砂——静音也看得清 |
+| `--theme night` | 墨夜配色：深纸、米字、朱砂 |
 | `--carousel` | 每幕一张干净的竖版图，图文用 |
 | `--mood calm\|warm\|bright\|tense` | 按情绪合成配乐，替代随包古琴 |
 | `--voice` | edge-tts 音色；默认 `zh-CN-YunyangNeural`，暖女声 `zh-CN-XiaoxiaoNeural` |
@@ -121,6 +126,8 @@ python3 scripts/jianying.py out/film.raw.mp4 out/film.cues.json out/film.lines.t
 ## 图
 
 - 节点可以带自己的颜色：`{"id": "mu", "label": "怒", "color": "#3B6E4F"}`——高亮和填充跟着这个色走。五行五色（木青、火赤、土黄、金白、水黑）就是这么做的。
+- 节点可以带图标：`"icon": "flame"`，画在圆的上半、字往下挪。随包 67 个 Lucide 图标（ISC 许可）：五行（leaf flame mountain gem droplet）、五脏（heart wind brain …）、情绪（smile frown angry sun moon）、身体、科技（cpu database server globe lock …）、抽象（shield sparkles lightbulb clock …）。列表见 `assets/vendor/icons.js`。
+- 第二套配色：`--theme night`——墨夜，深纸米字朱砂，同一张图换个气氛。科技类话题用它，中医类用默认的宣纸。
 - 边可以带标签：`{"id": "k_jin_mu", …, "label": "克"}`，画在边的中点，边亮起来时显示。
 - 外部生成的插画（水墨五脏、示意图）用 `kind: custom` 放进来：`"html": "<img src='wu.png' …>"`，图片放在分镜同目录。技能自己不生成图——要免费的话，在别处生成一张放进来就行。
 - 自定义配色（`bg` / `ink` / `accent`）会被 lint 按 WCAG 对比度检查：字色对底色不到 4.5:1、强调色不到 3:1 就报。
